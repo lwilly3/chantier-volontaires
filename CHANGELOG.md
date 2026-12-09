@@ -13,6 +13,8 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+## [1.2.0] — 2026-12-09
+
 - **Export en PDF** : le calendrier « Couverture par jour » et la grille des compétences s'exportent
   aussi en PDF (page A4 prête à imprimer, en paysage pour la grille), en plus de l'image. Le format se
   choisit à côté des boutons d'export.
