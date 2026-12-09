@@ -45,6 +45,8 @@ export interface ConfigPublique {
   nom_chantier: string;
   date_debut: string;
   date_fin: string;
+  /** Fin prévue quand une marge la suit : les jours suivants n'ont lieu qu'en cas de retard. */
+  date_fin_prevue: string | null;
   plafond_jour: number;
   seuil_alerte: number;
   inscriptions_ouvertes: boolean;
@@ -72,6 +74,8 @@ export interface JourCouverture {
   apres_midi: number;
   journee: number;
   statut: StatutJour;
+  /** Jour de marge, après la fin prévue du chantier. */
+  marge: boolean;
   par_assemblee: Record<string, number>;
   par_competence: Record<string, number>;
 }
@@ -89,6 +93,7 @@ export interface Couverture {
   compter_mineurs_plafond: boolean;
   taux_presence: number | null;
   aujourdhui: string;
+  date_fin_prevue: string | null;
   competences: string[];
   jours: JourCouverture[];
   resume: {
@@ -97,6 +102,7 @@ export interface Couverture {
     hors_dates: number;
     par_assemblee: Record<string, number>;
     jours_chantier: number;
+    jours_marge: number;
     jours_vides: number;
     jours_complets: number;
     moyenne_jour: number;
@@ -170,6 +176,7 @@ export interface Parametres {
   nom_chantier: string;
   date_debut: string;
   date_fin: string;
+  date_fin_prevue: string | null;
   plafond_jour: number;
   seuil_alerte: number;
   jours_fermes: string[];

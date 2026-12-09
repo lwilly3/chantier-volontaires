@@ -38,6 +38,7 @@ from ..services import (
     aujourd_hui,
     charger_volontaire,
     couverture,
+    fin_prevue,
     get_parametres,
     journaliser,
     normaliser_telephone,
@@ -80,13 +81,15 @@ def get_couverture(db: Session = Depends(get_db), _: Utilisateur = Depends(tous_
             .group_by(Volontaire.assemblee)
         ).all()
     )
-    totaux = [j["total"] for j in jours]
+    # Les jours de marge (après la fin prévue) ne comptent pas dans les jours vides ni la moyenne
+    totaux = [j["total"] for j in jours if not j["marge"]]
     return {
         "plafond_jour": p.plafond_jour,
         "seuil_alerte": p.seuil_alerte,
         "compter_mineurs_plafond": p.compter_mineurs_plafond,
         "taux_presence": ana["taux_global"],
         "aujourdhui": aujourd_hui(),
+        "date_fin_prevue": fin_prevue(p),
         # liste des réglages : la grille par compétence montre aussi celles que personne n'a
         "competences": p.competences,
         "jours": jours,
@@ -96,9 +99,10 @@ def get_couverture(db: Session = Depends(get_db), _: Utilisateur = Depends(tous_
             # volontaires ayant encore des jours hors des dates (dates ou jours fermés modifiés)
             "hors_dates": len(etat["hors_dates"]),
             "par_assemblee": par_assemblee,
-            "jours_chantier": len(jours),
+            "jours_chantier": len(totaux),
+            "jours_marge": len(jours) - len(totaux),
             "jours_vides": sum(1 for t in totaux if t == 0),
-            "jours_complets": sum(1 for t in totaux if t >= p.plafond_jour),
+            "jours_complets": sum(1 for j in jours if j["total"] >= p.plafond_jour),
             "moyenne_jour": round(sum(totaux) / len(totaux), 1) if totaux else 0,
             "personnes_jours": sum(min(t, p.plafond_jour) for t in totaux),
         },
@@ -326,6 +330,8 @@ def impact_parametres(data: ParametresIO, db: Session = Depends(get_db), _: Util
 def ecrire_parametres(data: ParametresIO, db: Session = Depends(get_db), user: Utilisateur = Depends(responsable)):
     if data.date_fin < data.date_debut:
         raise HTTPException(422, "La date de fin doit être après la date de début")
+    if data.date_fin_prevue and not data.date_debut <= data.date_fin_prevue <= data.date_fin:
+        raise HTTPException(422, "La fin prévue doit être comprise entre le premier et le dernier jour")
     if data.seuil_alerte > data.plafond_jour:
         raise HTTPException(422, "Le seuil d'alerte doit être inférieur ou égal au plafond")
     p = get_parametres(db)
@@ -333,7 +339,8 @@ def ecrire_parametres(data: ParametresIO, db: Session = Depends(get_db), user: U
         exclude={"code_acces_actif", "code_acces", "presences_actif", "presences_mdp_defini"}
     ).items():
         setattr(p, champ, valeur)
-    journaliser(db, user.nom, "parametres", None, f"Plafond {p.plafond_jour}, du {p.date_debut} au {p.date_fin}")
+    journaliser(db, user.nom, "parametres", None, f"Plafond {p.plafond_jour}, du {p.date_debut} au {p.date_fin}"
+                + (f" (fin prévue le {p.date_fin_prevue})" if fin_prevue(p) else ""))
     db.commit()
     return p
 

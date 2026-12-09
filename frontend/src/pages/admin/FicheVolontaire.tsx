@@ -110,6 +110,7 @@ export default function FicheVolontaire() {
             remplissage={config.remplissage}
             plafond={config.plafond_jour}
             seuil={config.seuil_alerte}
+            finPrevue={config.date_fin_prevue}
           />
         </section>
         <div className="barre-envoi">

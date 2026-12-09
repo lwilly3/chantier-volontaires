@@ -676,7 +676,8 @@ a.badge { text-decoration: none; }
 .gc-actions { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.6rem; }
 .gc-actions .aide { margin: 0; }
 .gc-periode label { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: 0.88rem; color: var(--texte-2); }
-.gc-periode select { width: auto; min-width: 0; padding: 0.3rem 0.5rem; }
+.gc-periode select, .gc-format select { width: auto; min-width: 0; padding: 0.3rem 0.5rem; }
+.gc-format { display: flex; align-items: center; gap: 0.4rem; }
 .grille-comp tbody th button {
   display: block; width: 100%; padding: 0.25rem 0.4rem; margin-left: -0.4rem; border: 0; border-radius: 6px;
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
@@ -687,3 +688,21 @@ a.badge { text-decoration: none; }
 .grille-comp tr.attenuee td, .grille-comp tr.attenuee th button { opacity: 0.3; }
 .grille-comp tbody th, .grille-comp .gc-coin { padding-left: 0.4rem; }
 .gc-reset { border: 0; padding: 0; background: none; color: var(--primaire); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* ------------------------------------------------ marge en cas de retard (jours après la fin prévue) */
+.cal-marge, .grille-marge {
+  display: grid; gap: 0.15rem; margin-top: 0.7rem; padding-top: 0.6rem;
+  border-top: 2px dashed var(--bordure); font-size: 0.82rem; color: var(--texte-2);
+}
+.cal-marge b, .grille-marge b { color: var(--texte); font-size: 0.9rem; }
+.cal-case.marge { border-style: dashed; border-color: color-mix(in srgb, var(--texte) 35%, transparent); }
+.cal-case.marge.vide { background: transparent; }
+.cal-case.marge.sel { border-style: solid; border-color: var(--texte); }
+.niv.marge, .badge.marge {
+  background: transparent; color: var(--texte-2);
+  border: 1.5px dashed color-mix(in srgb, var(--texte) 35%, transparent);
+}
+.niv.marge { padding: calc(0.15rem - 1.5px) 0.5rem; }
+.case.marge:not(.pris) { border-style: dashed; background: transparent; }
+.case.marge.pris { box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.55); }
+.grille-comp td.debut-marge, .gc-jour.debut-marge { box-shadow: -2px 0 0 var(--texte-2); }

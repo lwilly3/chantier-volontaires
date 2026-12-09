@@ -73,6 +73,8 @@ export default function GrilleCompetences({
   }, [selection]);
 
   if (lignes.length === 0 || jours.length === 0) return null;
+  // Premier jour de marge (après la fin prévue) : un trait le sépare des jours prévus
+  const debutMarge = jours.find((j) => j.marge)?.jour;
 
   return (
     <section className="carte">
@@ -99,7 +101,7 @@ export default function GrilleCompetences({
                   key={j.jour}
                   data-jour={j.jour}
                   scope="col"
-                  className={`gc-jour ${selection === j.jour ? "sel" : ""} ${j.jour < aujourdhui ? "passe" : ""}`}
+                  className={`gc-jour ${selection === j.jour ? "sel" : ""} ${j.jour < aujourdhui ? "passe" : ""} ${j.jour === debutMarge ? "debut-marge" : ""}`}
                 >
                   <button onClick={() => onSelection(j.jour)} aria-label={long(j.jour)} aria-pressed={selection === j.jour}>
                     <small>{ENTETES_SEMAINE[jourSemaine(j.jour) - 1]?.[0]}</small>
@@ -127,7 +129,7 @@ export default function GrilleCompetences({
                   return (
                     <td
                       key={j.jour}
-                      className={`${n === 0 ? "gc-zero" : ""} ${part > 0.55 ? "fonce" : ""} ${selection === j.jour ? "sel" : ""} ${j.jour < aujourdhui ? "passe" : ""}`}
+                      className={`${n === 0 ? "gc-zero" : ""} ${part > 0.55 ? "fonce" : ""} ${selection === j.jour ? "sel" : ""} ${j.jour < aujourdhui ? "passe" : ""} ${j.jour === debutMarge ? "debut-marge" : ""}`}
                       style={n ? { background: `color-mix(in srgb, var(--primaire) ${Math.round(14 + part * 76)}%, var(--surface))` } : undefined}
                       title={`${l.nom} — ${long(j.jour)} : ${n}`}
                       onClick={() => onSelection(j.jour)}
@@ -145,6 +147,7 @@ export default function GrilleCompetences({
         Volontaires attendus, hors réserve. Une personne qui a plusieurs compétences compte dans chacune, et une
         demi-journée compte comme une journée. Touche un jour pour voir son détail, ou le nom d'une compétence pour
         mettre sa ligne en évidence.
+        {debutMarge && " Après le trait vertical : jours de marge, qui n'ont lieu que si le chantier se prolonge."}
         {actives.size > 0 && (
           <>
             {" "}

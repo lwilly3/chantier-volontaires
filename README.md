@@ -53,7 +53,7 @@ avec Dokploy.
   automatique** au-delà, repas à prévoir, répartition par assemblée et compétence, liste du jour.
   **Grille compétences × jours** : combien de volontaires attendus par compétence chaque jour, les
   jours sans personne en rouge ; un clic sur une compétence met sa ligne en évidence. Calendrier et
-  grille s'**exportent en image** datée (jours à venir, tout le chantier ou une période) à partager.
+  grille s'**exportent en image ou en PDF** daté (jours à venir, tout le chantier ou une période) à partager.
 - **Volontaires** : recherche, filtres, saisie pour ceux qui n'ont pas de smartphone, export Excel (CSV).
 - **Messages WhatsApp** : à tous, aux volontaires d'un jour (attendus / réserve), à une assemblée ou à
   ses recrues ; modèles et champs personnalisés (`{prénom}`, `{jour}`, `{créneau}`, `{lien}`) ;

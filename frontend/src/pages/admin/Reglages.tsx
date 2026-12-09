@@ -69,6 +69,8 @@ function ParametresChantier() {
   if (!p) return <p className="chargement">Chargement…</p>;
   const maj = <K extends keyof Parametres>(k: K, v: Parametres[K]) => setP({ ...p, [k]: v });
 
+  const avecMarge = !!p.date_fin_prevue && p.date_fin_prevue < p.date_fin;
+
   const corps = () => ({
     ...p,
     competences: lignes(texte.competences),
@@ -118,7 +120,8 @@ function ParametresChantier() {
         p.inscriptions_ouvertes ? (
           <span className="badge ok">
             {new Date(p.date_debut).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} →{" "}
-            {new Date(p.date_fin).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {p.plafond_jour}/jour
+            {new Date(avecMarge ? p.date_fin_prevue! : p.date_fin).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+            {avecMarge && ` (marge ${new Date(p.date_fin).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })})`} · {p.plafond_jour}/jour
           </span>
         ) : (
           <span className="badge complet">Inscriptions fermées</span>
@@ -147,7 +150,7 @@ function ParametresChantier() {
           <input type="date" value={p.date_debut} onChange={(e) => maj("date_debut", e.target.value)} />
         </label>
         <label className="champ">
-          <span>Dernier jour</span>
+          <span>Dernier jour{avecMarge && <small> (marge comprise)</small>}</span>
           <input type="date" value={p.date_fin} onChange={(e) => maj("date_fin", e.target.value)} />
         </label>
         <label className="champ">
@@ -159,6 +162,21 @@ function ParametresChantier() {
           <input type="number" min={1} value={p.seuil_alerte} onChange={(e) => maj("seuil_alerte", Number(e.target.value))} />
         </label>
       </div>
+      <label className="champ">
+        <span>Fin prévue du chantier <small>(facultatif)</small></span>
+        <input
+          type="date"
+          min={p.date_debut}
+          max={p.date_fin}
+          value={p.date_fin_prevue ?? ""}
+          onChange={(e) => maj("date_fin_prevue", e.target.value || null)}
+        />
+        <small className="aide">
+          À remplir si le dernier jour ci-dessus comprend une marge en cas de retard. Les jours après la fin prévue
+          restent ouverts aux inscriptions, mais ils sont présentés à part (« Marge en cas de retard ») et ne comptent
+          pas dans les jours sans personne ni dans la moyenne. Si le retard se confirme, repousse simplement cette date.
+        </small>
+      </label>
       <label className="champ">
         <span>Jours sans chantier <small>(un par ligne, format AAAA-MM-JJ)</small></span>
         <textarea rows={3} value={texte.jours_fermes} onChange={(e) => setTexte({ ...texte, jours_fermes: e.target.value })} />

@@ -169,6 +169,9 @@ class Parametres(Base):
     nom_chantier: Mapped[str] = mapped_column(String(200))
     date_debut: Mapped[date] = mapped_column(Date)
     date_fin: Mapped[date] = mapped_column(Date)
+    # Fin prévue du chantier. Les jours suivants, jusqu'à date_fin, sont une marge en cas de retard :
+    # on peut s'y inscrire, mais ils ne comptent pas dans les alertes ni les moyennes. Vide : pas de marge.
+    date_fin_prevue: Mapped[date | None] = mapped_column(Date, nullable=True)
     plafond_jour: Mapped[int] = mapped_column(Integer, default=50)
     seuil_alerte: Mapped[int] = mapped_column(Integer, default=45)
     jours_fermes: Mapped[list] = mapped_column(JSON, default=list)

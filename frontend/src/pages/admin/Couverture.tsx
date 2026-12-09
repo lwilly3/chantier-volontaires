@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../../lib/api";
-import { court, ENTETES_SEMAINE, long, numeroJour, semaines, versDate, versIso } from "../../lib/dates";
+import { court, ENTETES_SEMAINE, long, numeroJour, semaines, titreMarge, versDate, versIso } from "../../lib/dates";
 import { copier } from "../../lib/liens";
 import AlerteInscriptionsFermees from "../../components/AlerteInscriptionsFermees";
 import BoutonsExport from "../../components/BoutonsExport";
@@ -11,7 +11,7 @@ import { imageCalendrier } from "../../lib/imageGrille";
 import SaisiePresents from "../../components/SaisiePresents";
 import { useSession } from "../../lib/session";
 import type { Couverture as TCouverture, JourCouverture, VolontaireDuJour } from "../../lib/types";
-import { LIBELLE_CRENEAU } from "../../lib/dates";
+import { LIBELLE_CRENEAU, type Semaine } from "../../lib/dates";
 
 export default function Couverture() {
   const [data, setData] = useState<TCouverture | null>(null);
@@ -35,7 +35,10 @@ export default function Couverture() {
   }, []);
 
   const parJour = useMemo(() => new Map(data?.jours.map((j) => [j.jour, j]) ?? []), [data]);
-  const grille = useMemo(() => semaines(data?.jours.map((j) => j.jour) ?? []), [data]);
+  // Les jours de marge (après la fin prévue) forment un second bloc, sous un séparateur
+  const grille = useMemo(() => semaines(data?.jours.filter((j) => !j.marge).map((j) => j.jour) ?? []), [data]);
+  const joursMarge = useMemo(() => data?.jours.filter((j) => j.marge).map((j) => j.jour) ?? [], [data]);
+  const grilleMarge = useMemo(() => semaines(joursMarge), [joursMarge]);
 
   if (erreur) return <p className="alerte">{erreur}</p>;
   if (!data) return <p className="chargement">Chargement…</p>;
@@ -46,6 +49,32 @@ export default function Couverture() {
     `${resume.volontaires} volontaire${resume.volontaires > 1 ? "s" : ""} inscrit${resume.volontaires > 1 ? "s" : ""}`,
     ...Object.entries(resume.par_assemblee).map(([a, n]) => `${a} : ${n}`),
   ];
+
+  const ligne = (s: Semaine, marge: boolean) => (
+            <div className="cal-ligne" key={`${marge ? "m" : "p"}${s.lundi}`}>
+              {s.cases.map((iso, i) => {
+                if (!iso) return <span key={i} className="cal-case hors" />;
+                const j = parJour.get(iso)!;
+                const pct = Math.min(100, Math.round((j.total / plafond) * 100));
+                const premierDuMois = versDate(iso).getDate() === 1 || iso === data.jours[0].jour || iso === joursMarge[0];
+                return (
+                  <button
+                    key={iso}
+                    className={`cal-case ${niveau(j, plafond)} ${marge ? "marge" : ""} ${selection === iso ? "sel" : ""}`}
+                    onClick={() => setSelection(iso)}
+                    aria-label={`${court(iso)}${marge ? " (marge)" : ""} : ${j.total} sur ${plafond}`}
+                  >
+                    <span className="cal-date">{premierDuMois ? court(iso).split(" ").slice(1).join(" ") : numeroJour(iso)}</span>
+                    <span className="cal-total">
+                      {j.total}
+                      {j.constate && <span className="cal-constate" title="Présents constatés">✓{j.constate.adultes}</span>}
+                    </span>
+                    <span className="jauge"><span style={{ width: `${pct}%` }} /></span>
+                  </button>
+                );
+              })}
+            </div>
+  );
 
   return (
     <div className="couverture">
@@ -58,7 +87,11 @@ export default function Couverture() {
           ))}
         </Tuile>
         <Tuile valeur={resume.moyenne_jour} libelle={`en moyenne par jour (max ${plafond})`} />
-        <Tuile valeur={resume.jours_vides} libelle="jours sans personne" alerte={resume.jours_vides > 0} />
+        <Tuile
+          valeur={resume.jours_vides}
+          libelle={resume.jours_marge > 0 ? "jours sans personne (hors marge)" : "jours sans personne"}
+          alerte={resume.jours_vides > 0}
+        />
         <Tuile valeur={resume.jours_complets} libelle="jours complets" />
         {resume.sans_disponibilite > 0 && (
           <Tuile valeur={resume.sans_disponibilite} libelle="inscrits sans aucun jour dans les dates" alerte />
@@ -74,37 +107,21 @@ export default function Couverture() {
             <span className="niv ok">bon</span>
             <span className="niv presque">≥ {data.seuil_alerte}</span>
             <span className="niv complet">plein</span>
+            {joursMarge.length > 0 && <span className="niv marge">marge</span>}
           </div>
         </div>
         <div className="calendrier">
           <div className="cal-entete">
             {ENTETES_SEMAINE.map((n) => <span key={n}>{n}</span>)}
           </div>
-          {grille.map((s) => (
-            <div className="cal-ligne" key={s.lundi}>
-              {s.cases.map((iso, i) => {
-                if (!iso) return <span key={i} className="cal-case hors" />;
-                const j = parJour.get(iso)!;
-                const pct = Math.min(100, Math.round((j.total / plafond) * 100));
-                const premierDuMois = versDate(iso).getDate() === 1 || iso === data.jours[0].jour;
-                return (
-                  <button
-                    key={iso}
-                    className={`cal-case ${niveau(j, plafond)} ${selection === iso ? "sel" : ""}`}
-                    onClick={() => setSelection(iso)}
-                    aria-label={`${court(iso)} : ${j.total} sur ${plafond}`}
-                  >
-                    <span className="cal-date">{premierDuMois ? court(iso).split(" ").slice(1).join(" ") : numeroJour(iso)}</span>
-                    <span className="cal-total">
-                      {j.total}
-                      {j.constate && <span className="cal-constate" title="Présents constatés">✓{j.constate.adultes}</span>}
-                    </span>
-                    <span className="jauge"><span style={{ width: `${pct}%` }} /></span>
-                  </button>
-                );
-              })}
+          {grille.map((s) => ligne(s, false))}
+          {joursMarge.length > 0 && (
+            <div className="cal-marge">
+              <b>{titreMarge(joursMarge)}</b>
+              <span>Ces jours n'ont lieu que si le chantier se prolonge : ils ne comptent pas dans les jours sans personne ni dans la moyenne.</span>
             </div>
-          ))}
+          )}
+          {grilleMarge.map((s) => ligne(s, true))}
         </div>
         <BoutonsExport
           jours={data.jours}
@@ -190,6 +207,7 @@ function DetailJour({
     <section className="carte detail-jour">
       <div className="titre-section">
         <h2>{long(jour.jour)}</h2>
+        {jour.marge && <span className="badge marge">Jour de marge</span>}
         <span className={`badge ${jour.statut}`}>
           {jour.total} / {plafond}
         </span>

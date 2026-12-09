@@ -13,6 +13,17 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+- **Export en PDF** : le calendrier « Couverture par jour » et la grille des compétences s'exportent
+  aussi en PDF (page A4 prête à imprimer, en paysage pour la grille), en plus de l'image. Le format se
+  choisit à côté des boutons d'export.
+- **Marge en cas de retard** : les réglages acceptent une « fin prévue du chantier » (facultative),
+  distincte du dernier jour. Les jours qui la suivent sont une marge : on peut s'y inscrire, mais ils
+  sont présentés à part, sous un séparateur « Marge en cas de retard », dans le calendrier de couverture,
+  la grille des compétences, les exports (image et PDF) et le formulaire d'inscription. Ils ne comptent
+  ni dans les jours sans personne ni dans la moyenne par jour, et les raccourcis « Tous les lundis… » du
+  formulaire ne les cochent pas. Dans les messages, `{dates}` annonce la fin prévue et la prolongation
+  possible. Sans fin prévue, rien ne change. La base est mise à jour automatiquement au démarrage.
+
 ## [1.1.1] — 2026-11-16
 
 - **Formulaire** : la légende des pastilles de la grille des jours affiche les vraies plages de

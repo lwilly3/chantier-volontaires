@@ -17,6 +17,7 @@ from ..services import (
     get_parametres,
     journaliser,
     jours_figes_avant,
+    fin_prevue,
     jours_ouvres,
     normaliser_telephone,
     nouveau_token,
@@ -90,6 +91,8 @@ def config(
         "nom_chantier": p.nom_chantier,
         "date_debut": p.date_debut,
         "date_fin": p.date_fin,
+        # Fin prévue quand une marge la suit (null sinon) : les jours suivants sont des jours de marge
+        "date_fin_prevue": fin_prevue(p),
         "plafond_jour": p.plafond_jour,
         "seuil_alerte": p.seuil_alerte,
         "inscriptions_ouvertes": p.inscriptions_ouvertes,

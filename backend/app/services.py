@@ -71,6 +71,12 @@ def jours_ouvres(p: Parametres) -> list[date]:
     return jours
 
 
+def fin_prevue(p: Parametres) -> date | None:
+    """Dernier jour prévu du chantier quand une marge le suit ; None s'il n'y a pas de marge."""
+    f = getattr(p, "date_fin_prevue", None)
+    return f if f and f < p.date_fin else None
+
+
 def normaliser_telephone(raw: str) -> str:
     digits = re.sub(r"\D", "", raw or "")
     if digits.startswith("00"):
@@ -222,6 +228,7 @@ def couverture(db: Session, p: Parametres, detail: bool = True) -> list[dict]:
     for r in rows:
         par_jour[r.jour].append(r)
 
+    prevue = fin_prevue(p)
     resultat = []
     for j in jours:
         lignes = sorted(par_jour.get(j, []), key=lambda r: (r.created_at, r.id))
@@ -242,6 +249,8 @@ def couverture(db: Session, p: Parametres, detail: bool = True) -> list[dict]:
             "matin": creneaux["journee"] + creneaux["matin"],
             "apres_midi": creneaux["journee"] + creneaux["apres_midi"],
             "statut": statut_jour(demande, p),
+            # jour de marge, après la fin prévue : n'a lieu que si le chantier prend du retard
+            "marge": bool(prevue and j > prevue),
         }
         if detail:
             entree["journee"] = creneaux["journee"]

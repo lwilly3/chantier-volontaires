@@ -234,6 +234,7 @@ class ParametresIO(BaseModel):
     nom_chantier: str = Field(min_length=3, max_length=200)
     date_debut: date
     date_fin: date
+    date_fin_prevue: date | None = None
     plafond_jour: int = Field(ge=1, le=1000)
     seuil_alerte: int = Field(ge=1, le=1000)
     jours_fermes: list[str] = Field(default_factory=list)

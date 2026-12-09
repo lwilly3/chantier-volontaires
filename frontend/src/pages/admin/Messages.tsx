@@ -182,7 +182,11 @@ export default function Messages() {
       .replaceAll("{communauté}", communaute)
       .replaceAll(
         "{dates}",
-        config?.date_debut && config?.date_fin ? `du ${long(config.date_debut)} au ${long(config.date_fin)}` : ""
+        config?.date_debut && config?.date_fin
+          ? config.date_fin_prevue
+            ? `du ${long(config.date_debut)} au ${long(config.date_fin_prevue)} (prolongation possible jusqu'au ${long(config.date_fin)})`
+            : `du ${long(config.date_debut)} au ${long(config.date_fin)}`
+          : ""
       )
       .replace(/\(\s*\)/g, "")
       .replace(/ {2,}/g, " ")

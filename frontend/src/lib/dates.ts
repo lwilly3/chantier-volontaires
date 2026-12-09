@@ -62,6 +62,19 @@ export function semaines(jours: string[]): Semaine[] {
   return [...resultat.values()];
 }
 
+/** « 15 → 27 févr » ou « 28 janv → 6 févr » : le mois n'est répété que s'il change. */
+export function intervalle(debut: string, fin: string): string {
+  const a = versDate(debut), b = versDate(fin);
+  if (debut === fin) return `${b.getDate()} ${MOIS_COURTS[b.getMonth()]}`;
+  const moisA = a.getMonth() === b.getMonth() ? "" : ` ${MOIS_COURTS[a.getMonth()]}`;
+  return `${a.getDate()}${moisA} → ${b.getDate()} ${MOIS_COURTS[b.getMonth()]}`;
+}
+
+/** Titre du séparateur qui précède les jours de marge. */
+export function titreMarge(joursMarge: string[]): string {
+  return `Marge en cas de retard · ${intervalle(joursMarge[0], joursMarge[joursMarge.length - 1])}`;
+}
+
 export const LIBELLE_CRENEAU: Record<Creneau, string> = {
   journee: "Journée",
   matin: "Matin",

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { ABREGE_CRENEAU, court, ENTETES_SEMAINE, jourSemaine, LIBELLE_CRENEAU, numeroJour, semaines, versDate } from "../lib/dates";
+import { ABREGE_CRENEAU, court, ENTETES_SEMAINE, jourSemaine, LIBELLE_CRENEAU, numeroJour, semaines, titreMarge, versDate } from "../lib/dates";
 import type { Creneau, Dispo, StatutJour } from "../lib/types";
 
 const CYCLE: (Creneau | null)[] = [null, "journee", "matin", "apres_midi"];
@@ -21,18 +21,30 @@ interface Props {
   seuil?: number;
   /** Jours antérieurs à cette date (AAAA-MM-JJ) : affichés mais non modifiables. */
   figeAvant?: string | null;
+  /** Fin prévue du chantier : les jours suivants sont une marge, présentée à part. */
+  finPrevue?: string | null;
 }
 
-export default function DispoGrid({ jours, valeur, onChange, remplissage, plafond, seuil, figeAvant }: Props) {
+export default function DispoGrid({ jours, valeur, onChange, remplissage, plafond, seuil, figeAvant, finPrevue }: Props) {
   const fige = (jour: string) => !!figeAvant && jour < figeAvant;
   const carte = useMemo(() => new Map(valeur.map((d) => [d.jour, d.creneau])), [valeur]);
-  const grille = useMemo(() => semaines(jours), [jours]);
+  const enMarge = (jour: string) => !!finPrevue && jour > finPrevue;
+  const joursMarge = useMemo(() => (finPrevue ? jours.filter((j) => j > finPrevue) : []), [jours, finPrevue]);
+  // Semaines de la période prévue, puis semaines de marge (sous un séparateur)
+  const grille = useMemo(() => {
+    const prevus = finPrevue ? jours.filter((j) => j <= finPrevue) : jours;
+    return [
+      ...semaines(prevus).map((s) => ({ ...s, marge: false })),
+      ...semaines(joursMarge).map((s) => ({ ...s, marge: true })),
+    ];
+  }, [jours, joursMarge, finPrevue]);
   // Jours choisis autrefois mais qui ne font plus partie du chantier (dates modifiées dans les réglages)
   const horsChantier = useMemo(() => {
     const ensemble = new Set(jours);
     return valeur.filter((d) => !ensemble.has(d.jour));
   }, [jours, valeur]);
   const nbChoisis = valeur.length - horsChantier.length;
+  const nbMarge = valeur.filter((d) => joursMarge.includes(d.jour)).length;
 
   const appliquer = (m: Map<string, Creneau>) =>
     onChange([...m.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([jour, creneau]) => ({ jour, creneau })));
@@ -68,7 +80,8 @@ export default function DispoGrid({ jours, valeur, onChange, remplissage, plafon
     appliquer(m);
   };
 
-  const parJourSemaine = (n: number) => jours.filter((j) => jourSemaine(j) === n && !fige(j));
+  // Les raccourcis « Tous les lundis… » ne cochent pas la marge : ces jours se choisissent un par un ou par semaine
+  const parJourSemaine = (n: number) => jours.filter((j) => jourSemaine(j) === n && !fige(j) && !enMarge(j));
 
   return (
     <div className="dispo">
@@ -102,9 +115,19 @@ export default function DispoGrid({ jours, valeur, onChange, remplissage, plafon
           const presents = s.cases.filter((c): c is string => !!c && !fige(c));
           const semaineComplete = presents.length > 0 && presents.every((j) => carte.has(j));
           const mois = moisDeSemaine(s.cases);
-          const afficherMois = idx === 0 || mois !== moisDeSemaine(grille[idx - 1].cases);
+          const debutMarge = s.marge && !grille[idx - 1]?.marge;
+          const afficherMois = idx === 0 || debutMarge || mois !== moisDeSemaine(grille[idx - 1].cases);
           return (
-            <Fragment key={s.lundi}>
+            <Fragment key={`${s.marge ? "m" : "p"}${s.lundi}`}>
+              {debutMarge && (
+                <div className="grille-marge">
+                  <b>{titreMarge(joursMarge)}</b>
+                  <span>
+                    Le chantier doit se terminer avant. Ces jours n'auront lieu que s'il prend du retard : coche ceux
+                    où tu pourrais venir si on a encore besoin de toi.
+                  </span>
+                </div>
+              )}
               {afficherMois && <div className="grille-mois">{mois}</div>}
             <div className="grille-ligne" role="row">
               {s.cases.map((jour, i) => {
@@ -117,11 +140,11 @@ export default function DispoGrid({ jours, valeur, onChange, remplissage, plafon
                     key={jour}
                     type="button"
                     role="gridcell"
-                    className={`case ${choix ? `pris ${choix}` : ""} ${passe ? "fige" : ""}`}
+                    className={`case ${choix ? `pris ${choix}` : ""} ${passe ? "fige" : ""} ${s.marge ? "marge" : ""}`}
                     onClick={() => basculer(jour)}
                     disabled={passe}
                     aria-pressed={!!choix}
-                    aria-label={`${court(jour)} : ${choix ? LIBELLE_CRENEAU[choix] : "non disponible"}${passe ? " (jour passé, non modifiable)" : r ? `, ${r.total} inscrits` : ""}`}
+                    aria-label={`${court(jour)} : ${choix ? LIBELLE_CRENEAU[choix] : "non disponible"}${s.marge ? " (marge en cas de retard)" : ""}${passe ? " (jour passé, non modifiable)" : r ? `, ${r.total} inscrits` : ""}`}
                   >
                     {choix && <span className="creneau">{ABREGE_CRENEAU[choix]}</span>}
                     <span className="num">{numeroJour(jour)}</span>
@@ -164,6 +187,7 @@ export default function DispoGrid({ jours, valeur, onChange, remplissage, plafon
       )}
       <p className="total-jours">
         <b>{nbChoisis}</b> jour{nbChoisis > 1 ? "s" : ""} sélectionné{nbChoisis > 1 ? "s" : ""}
+        {nbMarge > 0 && ` (dont ${nbMarge} en marge, si le chantier se prolonge)`}
       </p>
     </div>
   );

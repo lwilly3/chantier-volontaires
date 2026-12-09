@@ -146,6 +146,7 @@ export default function Inscription() {
             plafond={config.plafond_jour}
             seuil={config.seuil_alerte}
             figeAvant={config.jours_figes_avant}
+            finPrevue={config.date_fin_prevue}
           />
         </section>
 

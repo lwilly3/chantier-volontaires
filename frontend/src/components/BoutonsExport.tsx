@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { court } from "../lib/dates";
-import { partagerImage } from "../lib/imageGrille";
+import { enPng, partagerFichier } from "../lib/imageGrille";
+import { enPdf } from "../lib/pdf";
 import type { JourCouverture } from "../lib/types";
 
-/** Export d'un tableau en image : les jours à venir (aujourd'hui compris), tout le chantier,
+/** Export d'un tableau en image ou en PDF : les jours à venir (aujourd'hui compris), tout le chantier,
  *  ou une période choisie (si `periode`). */
 export default function BoutonsExport({
   jours, aujourdhui, prefixe, titre, dessiner, periode,
@@ -13,11 +14,12 @@ export default function BoutonsExport({
   /** Début du nom de fichier, ex. « competences ». */
   prefixe: string;
   titre: string;
-  dessiner: (jours: JourCouverture[], exporteLe: Date) => Promise<Blob>;
+  dessiner: (jours: JourCouverture[], exporteLe: Date) => HTMLCanvasElement;
   /** Propose aussi de choisir un premier et un dernier jour. */
   periode?: boolean;
 }) {
   const [erreur, setErreur] = useState(false);
+  const [format, setFormat] = useState<"png" | "pdf">("png");
   const aVenir = jours.filter((j) => j.jour >= aujourdhui);
   // Les deux exports ne diffèrent que si le chantier a commencé et n'est pas terminé
   const deuxExports = aVenir.length > 0 && aVenir.length < jours.length;
@@ -40,8 +42,9 @@ export default function BoutonsExport({
         mode === "periode" ? [choisis, `du-${du}-au-${au}`]
         : mode === "tout" || !deuxExports ? [jours, "tout-le-chantier"]
         : [aVenir, "jours-a-venir"];
-      const blob = await dessiner(selection, maintenant);
-      await partagerImage(blob, `${prefixe}-${suffixe}-export-${horodatage}.png`, titre);
+      const dessin = dessiner(selection, maintenant);
+      const blob = format === "pdf" ? await enPdf(dessin, titre) : await enPng(dessin);
+      await partagerFichier(blob, `${prefixe}-${suffixe}-export-${horodatage}.${format}`, titre);
     } catch {
       setErreur(true);
     }
@@ -50,7 +53,14 @@ export default function BoutonsExport({
   return (
     <>
       <div className="gc-actions">
-        <span className="aide">Exporter en image :</span>
+        <label className="aide gc-format">
+          Exporter en
+          <select value={format} onChange={(e) => setFormat(e.target.value as "png" | "pdf")}>
+            <option value="png">image</option>
+            <option value="pdf">PDF</option>
+          </select>
+          :
+        </label>
         {deuxExports && <button className="bouton" onClick={() => exporter("a-venir")}>Jours à venir</button>}
         <button className="bouton" onClick={() => exporter("tout")}>Tout le chantier</button>
       </div>
@@ -73,7 +83,7 @@ export default function BoutonsExport({
           </button>
         </div>
       )}
-      {erreur && <p className="alerte">L'image n'a pas pu être créée. Réessaie, ou fais une capture d'écran.</p>}
+      {erreur && <p className="alerte">Le fichier n'a pas pu être créé. Réessaie, ou fais une capture d'écran.</p>}
     </>
   );
 }

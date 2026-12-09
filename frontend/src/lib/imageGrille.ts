@@ -1,4 +1,4 @@
-import { court, ENTETES_SEMAINE, jourSemaine, numeroJour, semaines, versDate } from "./dates";
+import { court, ENTETES_SEMAINE, intervalle, jourSemaine, numeroJour, semaines, titreMarge, versDate } from "./dates";
 import { niveau } from "./couverture";
 import type { JourCouverture } from "./types";
 
@@ -8,6 +8,8 @@ const TEXTE = "#1d2a27";
 const TEXTE_2 = "#5f6b67";
 const PRIMAIRE = [0x1f, 0x4e, 0x46];
 const DANGER = [0xb4, 0x38, 0x2e];
+/** Pixels de l'image par unité de dessin : netteté sur les écrans de téléphone et à l'impression. */
+export const ECH = 2;
 const POLICE = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 /** Rectangle à coins arrondis ; coins droits sur les navigateurs d'avant 2022, qui n'ont pas roundRect. */
@@ -39,15 +41,14 @@ function dessinerInscrits(ctx: CanvasRenderingContext2D, lignes: string[], x: nu
 const melange = (c: number[], part: number) =>
   `rgb(${c.map((v) => Math.round(v * part + 255 * (1 - part))).join(",")})`;
 
-/** Dessine la grille compétences × jours dans une image PNG. */
+/** Dessine la grille compétences × jours. */
 export function imageGrille(
   jours: JourCouverture[], lignes: string[], max: number, exporteLe: Date,
   /** Compétences mises en évidence à l'écran : elles ressortent de la même façon dans l'image. */
   actives: ReadonlySet<string> = new Set(),
   /** État des inscriptions à rappeler sous le titre (total, puis une mention par assemblée). */
   inscrits: string[] = [],
-): Promise<Blob> {
-  const ECH = 2; // netteté sur les écrans de téléphone
+): HTMLCanvasElement {
   const CASE = 30, PAS = 32, MARGE = 20;
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
@@ -56,7 +57,9 @@ export function imageGrille(
   const colNoms = Math.ceil(Math.max(...lignes.map((l) => ctx.measureText(l).width))) + 26;
   const largeur = Math.max(MARGE * 2 + colNoms + jours.length * PAS, 560);
   const lignesInscrits = enLignes(ctx, inscrits, largeur - MARGE * 2);
-  const hautTitre = 54 + lignesInscrits.length * 19 + (lignesInscrits.length ? 6 : 0), hautEntete = 50, hautPied = 62;
+  const hautTitre = 54 + lignesInscrits.length * 19 + (lignesInscrits.length ? 6 : 0), hautEntete = 50;
+  const marge = jours.filter((j) => j.marge);
+  const hautPied = 62 + (marge.length ? 18 : 0);
   const hauteur = MARGE + hautTitre + hautEntete + lignes.length * PAS + hautPied + MARGE - 8;
   canvas.width = largeur * ECH;
   canvas.height = hauteur * ECH;
@@ -133,6 +136,20 @@ export function imageGrille(
     ctx.globalAlpha = 1;
   });
 
+  // Trait pointillé devant le premier jour de marge
+  const iMarge = jours.findIndex((j) => j.marge);
+  if (iMarge >= 0) {
+    const x = x0 + iMarge * PAS - 1;
+    ctx.strokeStyle = TEXTE_2;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x, yEntete + 16);
+    ctx.lineTo(x, y0 + lignes.length * PAS - 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   // Pied : comment lire les chiffres
   const yPied = y0 + lignes.length * PAS + 16;
   ctx.textAlign = "left";
@@ -141,8 +158,14 @@ export function imageGrille(
   ctx.fillText("En rouge : personne ce jour-là. Hors réserve.", MARGE, yPied);
   ctx.fillText("Une personne qui a plusieurs compétences compte dans chacune.", MARGE, yPied + 18);
   ctx.fillText("Une demi-journée compte comme une journée.", MARGE, yPied + 36);
+  if (marge.length) {
+    ctx.fillText(
+      `Après le trait pointillé : marge en cas de retard (${intervalle(marge[0].jour, marge[marge.length - 1].jour)}).`,
+      MARGE, yPied + 54,
+    );
+  }
 
-  return new Promise((ok, ko) => canvas.toBlob((b) => (b ? ok(b) : ko(new Error("Image impossible à créer"))), "image/png"));
+  return canvas;
 }
 
 const NIVEAUX: Record<ReturnType<typeof niveau>, { fond: string; texte: string }> = {
@@ -153,22 +176,25 @@ const NIVEAUX: Record<ReturnType<typeof niveau>, { fond: string; texte: string }
   complet: { fond: melange([0xc7, 0x4b, 0x3f], 0.75), texte: "#ffffff" },
 };
 
-/** Dessine le calendrier « Couverture par jour » (semaines lun → sam) dans une image PNG. */
+/** Dessine le calendrier « Couverture par jour » (semaines lun → sam). */
 export function imageCalendrier(
   jours: JourCouverture[], plafond: number, seuil: number, exporteLe: Date, inscrits: string[] = [],
-): Promise<Blob> {
-  const ECH = 2;
+): HTMLCanvasElement {
   const MARGE = 20, LARG = 118, HAUT = 62, ESP = 6;
-  const grille = semaines(jours.map((j) => j.jour));
+  // Les semaines de la période prévue, puis celles de la marge sous un séparateur
+  const joursMarge = jours.filter((j) => j.marge).map((j) => j.jour);
+  const prevues = semaines(jours.filter((j) => !j.marge).map((j) => j.jour));
+  const grille = [...prevues, ...semaines(joursMarge)];
+  const SEPARATEUR = joursMarge.length ? 34 : 0;
   const parJour = new Map(jours.map((j) => [j.jour, j]));
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
   const largeur = MARGE * 2 + 6 * LARG + 5 * ESP;
   const lignesInscrits = enLignes(ctx, inscrits, largeur - MARGE * 2);
   const hautTitre = 54 + lignesInscrits.length * 19 + (lignesInscrits.length ? 6 : 0);
-  const hautLegende = 34, hautEntete = 22, hautPied = 44;
+  const hautLegende = 34, hautEntete = 22, hautPied = 44 + (joursMarge.length ? 18 : 0);
   const y0 = MARGE + hautTitre + hautLegende + hautEntete;
-  const hauteur = y0 + grille.length * (HAUT + ESP) + hautPied + MARGE - 8;
+  const hauteur = y0 + grille.length * (HAUT + ESP) + SEPARATEUR + hautPied + MARGE - 8;
   canvas.width = largeur * ECH;
   canvas.height = hauteur * ECH;
   ctx.scale(ECH, ECH);
@@ -202,11 +228,43 @@ export function imageCalendrier(
     ctx.fillText(libelle, xl + l / 2, yl + 11);
     xl += l + 5;
   }
+  if (joursMarge.length) {
+    const l = ctx.measureText("marge").width + 16;
+    ctx.strokeStyle = TEXTE_2;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    arrondi(ctx, xl + 1, yl + 1, l, 18, 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = TEXTE_2;
+    ctx.textAlign = "center";
+    ctx.fillText("marge", xl + 1 + l / 2, yl + 11);
+  }
+  ctx.textAlign = "left";
 
   // Jours de la semaine
   ctx.fillStyle = TEXTE_2;
   ctx.font = `700 11px ${POLICE}`;
+  ctx.textAlign = "center";
   ENTETES_SEMAINE.forEach((n, i) => ctx.fillText(n.toUpperCase(), MARGE + i * (LARG + ESP) + LARG / 2, y0 - 12));
+
+  // Séparateur avant les jours de marge
+  if (joursMarge.length) {
+    const ys = y0 + prevues.length * (HAUT + ESP);
+    ctx.strokeStyle = TEXTE_2;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(MARGE, ys + 6);
+    ctx.lineTo(largeur - MARGE, ys + 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.textAlign = "left";
+    ctx.fillStyle = TEXTE;
+    ctx.font = `700 13px ${POLICE}`;
+    ctx.fillText(titreMarge(joursMarge), MARGE, ys + 21);
+  }
 
   // Cases
   let premiere = true;
@@ -215,16 +273,28 @@ export function imageCalendrier(
       if (!iso) return;
       const j = parJour.get(iso)!;
       const x = MARGE + i * (LARG + ESP);
-      const y = y0 + li * (HAUT + ESP);
+      const y = y0 + li * (HAUT + ESP) + (j.marge ? SEPARATEUR : 0);
       const { fond, texte } = NIVEAUX[niveau(j, plafond)];
-      ctx.fillStyle = fond;
-      ctx.beginPath();
-      arrondi(ctx, x, y, LARG, HAUT, 10);
-      ctx.fill();
+      // Jour de marge : contour pointillé, et pas de fond tant que personne n'y est inscrit
+      if (!(j.marge && j.total === 0)) {
+        ctx.fillStyle = fond;
+        ctx.beginPath();
+        arrondi(ctx, x, y, LARG, HAUT, 10);
+        ctx.fill();
+      }
+      if (j.marge) {
+        ctx.strokeStyle = TEXTE_2;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        arrondi(ctx, x + 1, y + 1, LARG - 2, HAUT - 2, 9);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.fillStyle = texte;
       ctx.textAlign = "left";
       // Le mois est rappelé sur la première case et à chaque 1er du mois
-      const avecMois = premiere || versDate(iso).getDate() === 1;
+      const avecMois = premiere || versDate(iso).getDate() === 1 || iso === joursMarge[0];
       premiere = false;
       ctx.globalAlpha = 0.8;
       ctx.font = `600 11px ${POLICE}`;
@@ -257,19 +327,28 @@ export function imageCalendrier(
   });
 
   // Pied : comment lire les chiffres
-  const yPied = y0 + grille.length * (HAUT + ESP) + 12;
+  let yPied = y0 + grille.length * (HAUT + ESP) + SEPARATEUR + 12;
   ctx.textAlign = "left";
   ctx.fillStyle = TEXTE_2;
   ctx.font = `12px ${POLICE}`;
   ctx.fillText(`Grand chiffre : volontaires inscrits ce jour-là, réserve comprise (plafond : ${plafond} par jour).`, MARGE, yPied);
+  if (joursMarge.length) {
+    yPied += 18;
+    ctx.fillText("Marge : jours qui n'ont lieu que si le chantier se prolonge au-delà de la fin prévue.", MARGE, yPied);
+  }
   if (jours.some((j) => j.constate)) ctx.fillText("✓ : présents constatés sur place.", MARGE, yPied + 18);
 
+  return canvas;
+}
+
+/** Le dessin en fichier PNG. */
+export function enPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((ok, ko) => canvas.toBlob((b) => (b ? ok(b) : ko(new Error("Image impossible à créer"))), "image/png"));
 }
 
 /** Sur téléphone : feuille de partage (WhatsApp…). Sinon, ou si le partage de fichiers n'existe pas : téléchargement. */
-export async function partagerImage(blob: Blob, nom: string, titre: string): Promise<void> {
-  const fichier = new File([blob], nom, { type: "image/png" });
+export async function partagerFichier(blob: Blob, nom: string, titre: string): Promise<void> {
+  const fichier = new File([blob], nom, { type: blob.type });
   const tactile = window.matchMedia("(pointer: coarse)").matches;
   if (tactile && navigator.canShare?.({ files: [fichier] })) {
     try {
