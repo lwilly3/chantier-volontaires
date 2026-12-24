@@ -13,6 +13,8 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+## [1.8.0] — 2026-12-24
+
 - **Calendrier de couverture : compter aussi les mineurs**. Une case « Compter aussi les mineurs
   accompagnés » fait afficher, pour chaque jour, les inscrits plus leurs mineurs (grand chiffre et
   jauge). C'est un affichage, retenu sur l'appareil et repris dans l'image et le PDF exportés ; les
