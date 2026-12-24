@@ -13,6 +13,8 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+## [1.7.3] — 2026-12-24
+
 - **Modèle de message « Mineurs : rappel de sécurité » réécrit sur un ton chaleureux** : il remercie le
   volontaire pour ses efforts et sa disposition à accompagner des jeunes, puis lui demande de bien vouloir
   s'assurer que ceux qui l'accompagneront ont au moins 17 ans.
