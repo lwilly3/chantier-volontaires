@@ -13,6 +13,8 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+## [1.7.0] — 2026-12-24
+
 - **Alerte « jours hors des dates » : bouton « C'est fait »**. Une fois les volontaires prévenus, le
   responsable ou un adjoint masque l'alerte de la page Couverture pour toute l'équipe. Elle laisse une
   simple ligne de rappel, et revient d'elle-même si un nouveau changement de dates concerne d'autres
