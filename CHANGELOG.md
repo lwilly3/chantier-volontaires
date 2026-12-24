@@ -13,6 +13,8 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+## [1.4.0] — 2026-12-24
+
 - **Messages aux volontaires ayant des mineurs à charge** : dans Messages, la case « Seulement ceux qui
   ont des mineurs à leur charge » restreint n'importe quel choix de destinataires (tous, un jour, une
   assemblée, mes recrues). Un modèle « Mineurs : rappel de sécurité » reprend les règles d'âge de la DC-82.
