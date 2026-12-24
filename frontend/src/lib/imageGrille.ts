@@ -402,8 +402,17 @@ export function imageJour(jour: JourCouverture, plafond: number, exporteLe: Date
     { titre: "COMPÉTENCES ANNONCÉES", ...placer(Object.entries(jour.par_competence)) },
   ].filter((g) => g.puces.length > 0);
 
+  // Avis à la cuisine, sous les chiffres : ce sont des prévisions, pas un nombre ferme
+  const AVIS_TITRE = "Pour l'équipe cuisine";
+  const AVIS =
+    "Ces chiffres sont une indication : le nombre réel de présents peut être plus élevé ou plus bas. " +
+    "Merci d'en tenir compte dans les quantités.";
+  ctx.font = `13px ${POLICE}`;
+  const lignesAvis = couper(ctx, AVIS, utile - 28);
+  const hautAvis = 36 + lignesAvis.length * 17 + 10;
+
   const hautTitre = 70 + (titreChantier ? 20 : 0);
-  const hautTuiles = Math.ceil(tuiles.length / 2) * (H_TUILE + ESP);
+  const hautTuiles = Math.ceil(tuiles.length / 2) * (H_TUILE + ESP) + hautAvis + ESP;
   const hautGroupes = groupes.reduce((h, g) => h + 26 + g.lignes * (H_PUCE + 6) + 6, 0);
   const aCompetences = Object.keys(jour.par_competence).length > 0;
   const hautPied = 18 + (aCompetences ? 18 : 0) + (jour.marge ? 18 : 0);
@@ -460,6 +469,21 @@ export function imageJour(jour: JourCouverture, plafond: number, exporteLe: Date
     ctx.font = `13px ${POLICE}`;
     couper(ctx, t.libelle, lTuile - 24).slice(0, 2).forEach((l, n) => ctx.fillText(l, x + 12, yt + 45 + n * 16));
   });
+  // Avis à la cuisine : encadré teinté, trait d'accent à gauche
+  const ya = y + Math.ceil(tuiles.length / 2) * (H_TUILE + ESP);
+  ctx.fillStyle = melange([0xe0, 0xa4, 0x3a], 0.2);
+  ctx.beginPath();
+  arrondi(ctx, MARGE, ya, utile, hautAvis, 10);
+  ctx.fill();
+  ctx.fillStyle = melange([0xe0, 0xa4, 0x3a], 1);
+  ctx.beginPath();
+  arrondi(ctx, MARGE, ya, 5, hautAvis, 2);
+  ctx.fill();
+  ctx.fillStyle = TEXTE;
+  ctx.font = `700 13px ${POLICE}`;
+  ctx.fillText(AVIS_TITRE, MARGE + 16, ya + 18);
+  ctx.font = `13px ${POLICE}`;
+  lignesAvis.forEach((l, n) => ctx.fillText(l, MARGE + 16, ya + 40 + n * 17));
   y += hautTuiles + 8;
 
   // Assemblées puis compétences
