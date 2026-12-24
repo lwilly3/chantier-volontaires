@@ -133,9 +133,10 @@ export default function Inscription() {
       {config.message_accueil && <p className="intro">{config.message_accueil}</p>}
 
       <aside className="carte securite" role="note">
-        <h2>Sécurité : la zone de chantier n'est pas ouverte aux enfants</h2>
+        <h2>Sécurité : le chantier n'est pas ouvert aux enfants</h2>
         <p>
-          Pour leur protection, les enfants et les jeunes de moins de 17 ans n'y sont pas admis. Nous t'encourageons à
+          Pour leur protection, les enfants et les jeunes de moins de 17 ans ne sont pas autorisés sur le chantier.
+          Nous t'encourageons à
           lire la DC-82, <i>Travaillons ensemble en toute sécurité : normes pour nos activités de construction et de
           maintenance</i>.
         </p>
