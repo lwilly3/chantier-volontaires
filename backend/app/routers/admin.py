@@ -161,6 +161,7 @@ def creer(data: VolontaireIn, db: Session = Depends(get_db), user: Utilisateur =
         competences=valider_profil(p, data.assemblee, data.competences),
         est_mineur=data.est_mineur,
         nb_mineurs=data.nb_mineurs,
+        sexe=data.sexe,
         remarques=data.remarques.strip(),
         token=nouveau_token(),
         source="adjoint",
@@ -200,6 +201,8 @@ def modifier(
     v.nom, v.telephone, v.assemblee = data.nom, tel, data.assemblee
     v.est_mineur, v.remarques = data.est_mineur, data.remarques.strip()
     v.nb_mineurs = data.nb_mineurs
+    if "sexe" in data.model_fields_set:
+        v.sexe = data.sexe
     if data.actif is not None and data.actif != v.actif:
         v.actif = data.actif
         journaliser(db, user.nom, "reactivation" if data.actif else "desactivation", v.id)
@@ -235,7 +238,7 @@ def export_csv(db: Session = Depends(get_db), _: Utilisateur = Depends(equipe)):
     buf = io.StringIO()
     buf.write("﻿")  # BOM : Excel ouvre correctement les accents
     w = csv.writer(buf, delimiter=";")
-    w.writerow(["Nom", "Téléphone", "Assemblée", "Compétences", "Mineurs accompagnés", "Actif", "Nb jours", "Jours", "Remarques"])
+    w.writerow(["Nom", "Frère / sœur", "Téléphone", "Assemblée", "Compétences", "Mineurs accompagnés", "Actif", "Nb jours", "Jours", "Remarques"])
     valides = set(jours_ouvres(p))  # seuls les jours compris dans les dates du chantier
     for v in vols:
         dans = [d for d in v.disponibilites if d.jour in valides]
@@ -244,7 +247,8 @@ def export_csv(db: Session = Depends(get_db), _: Utilisateur = Depends(equipe)):
             for d in dans
         )
         w.writerow([
-            v.nom, v.telephone, v.assemblee, ", ".join(v.competences or []),
+            v.nom, {"H": "Frère", "F": "Sœur"}.get(v.sexe or "", ""), v.telephone, v.assemblee,
+            ", ".join(v.competences or []),
             v.nb_mineurs or "", "Oui" if v.actif else "Non",
             len(dans), jours, v.remarques,
         ])

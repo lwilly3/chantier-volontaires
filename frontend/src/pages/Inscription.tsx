@@ -18,6 +18,7 @@ export const VIDE: VolontaireForm = {
   competences: [],
   est_mineur: false,
   nb_mineurs: 0,
+  sexe: null,
   remarques: "",
   disponibilites: [],
 };
@@ -51,6 +52,7 @@ export default function Inscription() {
   const envoyer = async (e: FormEvent) => {
     e.preventDefault();
     setErreur("");
+    if (!form.sexe) return setErreur("Indique si tu es un frère ou une sœur.");
     if (!form.assemblee) return setErreur("Choisis ton assemblée.");
     if (form.disponibilites.length === 0) return setErreur("Sélectionne au moins un jour de disponibilité.");
     if (!majeur) return setErreur("Confirme que tu as 18 ans ou plus pour t'inscrire.");

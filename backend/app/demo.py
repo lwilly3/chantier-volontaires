@@ -123,7 +123,8 @@ def reinitialiser(db: Session) -> None:
     vus: set[str] = set()
     nb = 0
     while nb < 95:
-        nom = f"{rnd.choice(PRENOMS)} {rnd.choice(NOMS)}"
+        prenom = rnd.choice(PRENOMS)
+        nom = f"{prenom} {rnd.choice(NOMS)}"
         if nom in vus:
             continue
         vus.add(nom)
@@ -149,6 +150,8 @@ def reinitialiser(db: Session) -> None:
             assemblee=ASSEMBLEES_DEMO[nb % 2],
             competences=rnd.sample(COMPETENCES_DEFAUT, rnd.randint(1, 3)),
             nb_mineurs=1 if nb % 9 == 0 else (2 if nb % 23 == 0 else 0),
+            # PRENOMS alterne prénoms masculins et féminins ; quelques fiches sans l'information
+            sexe=None if nb % 13 == 5 else ("H" if PRENOMS.index(prenom) % 2 == 0 else "F"),
             remarques="Disponible seulement après 10 h" if nb % 17 == 0 else "",
             token=nouveau_token(),
             source=source,

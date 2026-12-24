@@ -5,7 +5,7 @@ import { court, long } from "../../lib/dates";
 import { copier, lienPersonnel, lienWhatsApp } from "../../lib/liens";
 import { DEMO } from "../../lib/demo";
 import { useSession } from "../../lib/session";
-import type { ConfigPublique, Creneau } from "../../lib/types";
+import type { ConfigPublique, Creneau, Sexe } from "../../lib/types";
 
 type Cible = "tous" | "jour" | "assemblee" | "recrues" | "hors_dates";
 type Reserve = "attendus" | "reserve" | "tous";
@@ -19,6 +19,28 @@ interface Destinataire {
   jour: string | null;
   creneau: Creneau | null;
   en_reserve: boolean;
+  sexe: Sexe | null;
+  nb_mineurs: number;
+}
+
+type Ton = "neutre" | "fraternel";
+type Moment = "Bonjour" | "Bonsoir";
+
+const CLE_TON = "volontaires.messages.ton";
+const CIVILITE: Record<Sexe, string> = { H: "frère", F: "sœur" };
+
+function lireTon(): Ton {
+  try {
+    return localStorage.getItem(CLE_TON) === "fraternel" ? "fraternel" : "neutre";
+  } catch {
+    return "neutre";
+  }
+}
+
+/** « Bonsoir » à partir de 18 h et jusqu'au petit matin. */
+function momentActuel(): Moment {
+  const h = new Date().getHours();
+  return h >= 18 || h < 5 ? "Bonsoir" : "Bonjour";
 }
 
 const CRENEAU_TEXTE: Record<Creneau, string> = {
@@ -32,49 +54,58 @@ const MODELES: { id: string; titre: string; texte: string }[] = [
     id: "rappel",
     titre: "Rappel de la veille",
     texte:
-      "Bonjour {prénom}, petit rappel : tu es attendu(e) au chantier de la Salle du Royaume {jour} ({créneau}). " +
+      "{salutation}, petit rappel : tu es attendu(e) au chantier de la Salle du Royaume {jour} ({créneau}). " +
       "Merci de prévenir au plus tôt si tu as un empêchement. Tes jours : {lien}",
   },
   {
     id: "horaire",
     titre: "Changement d'horaire",
     texte:
-      "Bonjour {prénom}, changement pour {jour} : l'arrivée sur le chantier est fixée à [HEURE]. Merci de ta compréhension !",
+      "{salutation}, changement pour {jour} : l'arrivée sur le chantier est fixée à [HEURE]. Merci de ta compréhension !",
   },
   {
     id: "annulation",
     titre: "Annulation",
     texte:
-      "Bonjour {prénom}, le chantier de {jour} est annulé. Nous te tiendrons informé(e) de la suite. Merci pour ta disponibilité !",
+      "{salutation}, le chantier de {jour} est annulé. Nous te tiendrons informé(e) de la suite. Merci pour ta disponibilité !",
   },
   {
     id: "reserve",
     titre: "Tu es en réserve",
     texte:
-      "Bonjour {prénom}, {jour} est complet : tu es inscrit(e) en réserve et nous te contacterons si une place se libère. " +
+      "{salutation}, {jour} est complet : tu es inscrit(e) en réserve et nous te contacterons si une place se libère. " +
       "Tu peux aussi choisir un autre jour ici : {lien}",
   },
   {
     id: "merci",
     titre: "Remerciement",
-    texte: "Bonjour {prénom}, merci pour ta participation au chantier de la Salle du Royaume ! Ton aide est précieuse.",
+    texte: "{salutation}, merci pour ta participation au chantier de la Salle du Royaume ! Ton aide est précieuse.",
   },
   {
     id: "dates",
     titre: "Dates changées",
     texte:
-      "Bonjour {prénom}, les dates du chantier de la Salle du Royaume ont changé : il aura lieu {dates}. " +
+      "{salutation}, les dates du chantier de la Salle du Royaume ont changé : il aura lieu {dates}. " +
       "Certains de tes jours ne font plus partie du chantier. Vérifie et complète tes jours ici : {lien}",
+  },
+  {
+    id: "mineurs",
+    titre: "Mineurs : rappel de sécurité",
+    texte:
+      "{salutation}, tu as indiqué pouvoir venir au chantier avec un ou plusieurs mineurs à ta charge. Pour leur " +
+      "protection, les enfants et les jeunes de moins de 17 ans ne sont pas admis dans la zone de chantier : ils restent " +
+      "en dehors, sous ta surveillance. À 17 ans, un jeune peut participer sous encadrement, hors travaux à risques " +
+      "particuliers. Nous t'encourageons à lire la DC-82, « Travaillons ensemble en toute sécurité ».",
   },
   {
     id: "communaute",
     titre: "Rejoindre la communauté",
     texte:
-      "Bonjour {prénom}, rejoins la communauté WhatsApp du chantier pour recevoir les annonces et les rappels : {communauté}",
+      "{salutation}, rejoins la communauté WhatsApp du chantier pour recevoir les annonces et les rappels : {communauté}",
   },
 ];
 
-const CHAMPS = ["{prénom}", "{jour}", "{créneau}", "{lien}", "{dates}", "{communauté}"];
+const CHAMPS = ["{salutation}", "{prénom}", "{jour}", "{créneau}", "{lien}", "{dates}", "{communauté}"];
 
 function hacher(s: string): string {
   let h = 0;
@@ -110,6 +141,9 @@ export default function Messages() {
   const [jour, setJour] = useState(params.get("jour") ?? "");
   const [reserve, setReserve] = useState<Reserve>((params.get("reserve") as Reserve) ?? "attendus");
   const [assemblee, setAssemblee] = useState("");
+  const [avecMineurs, setAvecMineurs] = useState(params.get("mineurs") === "1");
+  const [ton, setTon] = useState<Ton>(lireTon);
+  const [moment, setMoment] = useState<Moment>(momentActuel);
   const [dest, setDest] = useState<Destinataire[] | null>(null);
   const [texte, setTexte] = useState(
     (params.get("cible") === "hors_dates" ? MODELES.find((m) => m.id === "dates") : MODELES[0])!.texte
@@ -144,8 +178,9 @@ export default function Messages() {
       if (!assemblee) return null;
       q.set("assemblee", assemblee);
     }
+    if (avecMineurs) q.set("avec_mineurs", "true");
     return q.toString();
-  }, [cible, jour, reserve, assemblee]);
+  }, [cible, jour, reserve, assemblee, avecMineurs]);
 
   useEffect(() => {
     if (!requete) return;
@@ -157,13 +192,16 @@ export default function Messages() {
   }, [requete]);
 
   const libelleCible = useMemo(() => {
-    if (cible === "tous") return "Tous les volontaires actifs";
-    if (cible === "recrues") return "Mes recrues";
-    if (cible === "hors_dates") return "Jours à revoir (dates changées)";
-    if (cible === "assemblee") return `Assemblée ${assemblee}`;
-    const r = reserve === "attendus" ? "attendus" : reserve === "reserve" ? "en réserve" : "attendus + réserve";
-    return `${jour ? court(jour) : "?"} (${r})`;
-  }, [cible, assemblee, jour, reserve]);
+    const base = () => {
+      if (cible === "tous") return "Tous les volontaires actifs";
+      if (cible === "recrues") return "Mes recrues";
+      if (cible === "hors_dates") return "Jours à revoir (dates changées)";
+      if (cible === "assemblee") return `Assemblée ${assemblee}`;
+      const r = reserve === "attendus" ? "attendus" : reserve === "reserve" ? "en réserve" : "attendus + réserve";
+      return `${jour ? court(jour) : "?"} (${r})`;
+    };
+    return base() + (avecMineurs ? " · avec mineurs à charge" : "");
+  }, [cible, assemblee, jour, reserve, avecMineurs]);
 
   const cleCampagne = `volontaires.envois.${hacher(`${requete}|${texte}`)}`;
   useEffect(() => {
@@ -172,9 +210,38 @@ export default function Messages() {
 
   const communaute = config?.lien_communaute ?? "";
 
+  const choisirTon = (t: Ton) => {
+    setTon(t);
+    try {
+      localStorage.setItem(CLE_TON, t);
+    } catch {
+      /* ignoré */
+    }
+  };
+
+  /** Frère ou sœur, choisi au moment de l'envoi : enregistré sur la fiche, donc repris aux prochains messages. */
+  const noterSexe = (d: Destinataire, sexe: Sexe | null) => {
+    const avant = d.sexe;
+    const poser = (s: Sexe | null) => setDest((l) => l && l.map((x) => (x.id === d.id ? { ...x, sexe: s } : x)));
+    poser(sexe);
+    api(`/api/admin/messages/destinataires/${d.id}/sexe`, { method: "PUT", json: { sexe } }).catch((e: ApiError) => {
+      poser(avant);
+      setErreur(e.message);
+    });
+  };
+
+  const salutation = (d: Destinataire | null) => {
+    if (!d) return `${moment} à tous`;
+    const prenom = d.nom.split(" ")[0];
+    return ton === "fraternel" && d.sexe ? `${moment} ${CIVILITE[d.sexe]} ${prenom}` : `${moment} ${prenom}`;
+  };
+
   const rendre = (d: Destinataire | null) => {
     const j = d?.jour ?? (cible === "jour" ? jour : null);
-    return texte
+    // « attendu(e) » s'accorde quand on sait si c'est un frère ou une sœur
+    const accorde = d?.sexe ? texte.replaceAll("(e)", d.sexe === "F" ? "e" : "") : texte;
+    return accorde
+      .replaceAll("{salutation}", salutation(d))
       .replaceAll("{prénom}", d ? d.nom.split(" ")[0] : "à tous")
       .replaceAll("{jour}", j ? long(j) : "")
       .replaceAll("{créneau}", d?.creneau ? CRENEAU_TEXTE[d.creneau] : "")
@@ -198,6 +265,11 @@ export default function Messages() {
   if (texte.includes("{jour}") && cible !== "jour") avertissements.push("{jour} n'est rempli que pour un message aux volontaires d'un jour.");
   if (texte.includes("{créneau}") && cible !== "jour") avertissements.push("{créneau} n'est rempli que pour un message aux volontaires d'un jour.");
   if (texte.includes("{communauté}") && !communaute) avertissements.push("Aucun lien de communauté n'est enregistré dans Réglages : {communauté} restera vide.");
+  const sansSexe = dest ? dest.filter((d) => !d.sexe).length : 0;
+  if (ton === "fraternel" && texte.includes("{salutation}") && sansSexe > 0)
+    avertissements.push(
+      `Frère ou sœur non précisé pour ${sansSexe} personne${sansSexe > 1 ? "s" : ""} : indique-le dans la liste d'envoi (ce sera retenu pour les prochains messages), sinon leur message garde la formule neutre.`
+    );
   if (/\[[A-ZÉ ]+\]/.test(texte)) avertissements.push("Remplace le texte entre crochets, par exemple [HEURE], avant d'envoyer.");
 
   const tracer = (mode: "individuel" | "groupe") => {
@@ -299,6 +371,10 @@ export default function Messages() {
             </select>
           </label>
         )}
+        <label className="case-a-cocher filtre-mineurs">
+          <input type="checkbox" checked={avecMineurs} onChange={(e) => setAvecMineurs(e.target.checked)} />
+          <span>Seulement ceux qui ont des mineurs à leur charge</span>
+        </label>
         <p className="compte-dest">
           {dest === null ? "Chargement…" : <><b>{dest.length}</b> destinataire{dest.length > 1 ? "s" : ""} · {libelleCible}</>}
         </p>
@@ -309,11 +385,39 @@ export default function Messages() {
         <h2>2. Le message</h2>
         <div className="modeles">
           {MODELES.map((m) => (
-            <button key={m.id} type="button" className={`puce ${texte === m.texte ? "on" : ""}`} onClick={() => setTexte(m.texte)}>
+            <button
+              key={m.id}
+              type="button"
+              className={`puce ${texte === m.texte ? "on" : ""}`}
+              onClick={() => {
+                setTexte(m.texte);
+                if (m.id === "mineurs") setAvecMineurs(true); // ce rappel ne concerne que ces volontaires
+              }}
+            >
               {m.titre}
             </button>
           ))}
         </div>
+        <fieldset className="champ formule-appel">
+          <legend>
+            Formule d'appel <small>(remplace {"{salutation}"})</small>
+          </legend>
+          <div className="segment">
+            <button type="button" className={ton === "neutre" ? "on" : ""} aria-pressed={ton === "neutre"} onClick={() => choisirTon("neutre")}>
+              Neutre : « {moment} Jean »
+            </button>
+            <button type="button" className={ton === "fraternel" ? "on" : ""} aria-pressed={ton === "fraternel"} onClick={() => choisirTon("fraternel")}>
+              Frère / sœur : « {moment} frère Jean »
+            </button>
+          </div>
+          <div className="segment">
+            {(["Bonjour", "Bonsoir"] as Moment[]).map((x) => (
+              <button key={x} type="button" className={moment === x ? "on" : ""} aria-pressed={moment === x} onClick={() => setMoment(x)}>
+                {x}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <label className="champ">
           <span>Texte <small>(modifiable)</small></span>
           <textarea rows={5} value={texte} onChange={(e) => setTexte(e.target.value)} />
@@ -344,7 +448,7 @@ export default function Messages() {
           <h3>Dans la communauté ou un groupe</h3>
           <p className="aide">
             Un seul message pour tout le monde : WhatsApp s'ouvre avec le texte, choisis la discussion « Annonces » de la
-            communauté (ou un groupe) puis envoie. {"{prénom}"} devient « à tous » et {"{lien}"} renvoie au lien
+            communauté (ou un groupe) puis envoie. {"{salutation}"} devient « {moment} à tous », {"{prénom}"} « à tous » et {"{lien}"} renvoie au lien
             personnel de chacun.
           </p>
           <div className="apercu-message"><p>{rendre(null)}</p></div>
@@ -386,7 +490,8 @@ export default function Messages() {
                   rel="noreferrer"
                   onClick={() => { tracer("individuel"); marquer(prochain.id); }}
                 >
-                  Envoyer au suivant : {prochain.nom.split(" ")[0]}
+                  Envoyer au suivant : {ton === "fraternel" && prochain.sexe ? `${CIVILITE[prochain.sexe]} ` : ""}
+                  {prochain.nom.split(" ")[0]}
                 </a>
               )}
               <button type="button" className="bouton" onClick={() => copierTexte("numeros", dest.map((d) => d.telephone).join("\n"))}>
@@ -415,8 +520,24 @@ export default function Messages() {
                         {d.telephone}
                         {d.creneau ? ` · ${CRENEAU_TEXTE[d.creneau]}` : ""}
                         {d.en_reserve ? " · réserve" : ""}
+                        {d.nb_mineurs > 0 ? ` · +${d.nb_mineurs} mineur${d.nb_mineurs > 1 ? "s" : ""}` : ""}
                       </small>
                     </div>
+                    {ton === "fraternel" && !fait && (
+                      <span className="choix-sexe" role="group" aria-label={`Frère ou sœur : ${d.nom}`}>
+                        {(["H", "F"] as Sexe[]).map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            className={d.sexe === s ? "on" : ""}
+                            aria-pressed={d.sexe === s}
+                            onClick={() => noterSexe(d, d.sexe === s ? null : s)}
+                          >
+                            {s === "H" ? "Frère" : "Sœur"}
+                          </button>
+                        ))}
+                      </span>
+                    )}
                     {fait ? (
                       <button type="button" className="bouton petit discret" onClick={() => marquer(d.id, false)} title="Marquer à envoyer">
                         ✓ Envoyé

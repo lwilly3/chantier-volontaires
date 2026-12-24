@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 Creneau = Literal["journee", "matin", "apres_midi"]
+Sexe = Literal["H", "F"]
 Role = Literal["responsable", "adjoint", "relais", "cuisine", "comite"]
 
 
@@ -23,6 +24,8 @@ class VolontaireBase(BaseModel):
     competences: list[str] = Field(default_factory=list, max_length=20)
     est_mineur: bool = False
     nb_mineurs: int = Field(default=0, ge=0, le=10)
+    # Frère (« H ») ou sœur (« F ») ; absent pour les inscriptions antérieures à ce champ
+    sexe: Sexe | None = None
     remarques: str = Field(default="", max_length=1000)
 
     @field_validator("nom")

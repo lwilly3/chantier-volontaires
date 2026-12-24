@@ -104,6 +104,8 @@ class Volontaire(Base):
     est_mineur: Mapped[bool] = mapped_column(Boolean, default=False)
     # Mineurs à la charge du volontaire qui pourraient l'accompagner
     nb_mineurs: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # « H » (frère) ou « F » (sœur) : sert à la formule d'appel des messages. Vide tant qu'on ne le sait pas.
+    sexe: Mapped[str | None] = mapped_column(String(1), nullable=True)
     remarques: Mapped[str] = mapped_column(Text, default="")
     token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     source: Mapped[str] = mapped_column(String(20), default="public")  # public | adjoint

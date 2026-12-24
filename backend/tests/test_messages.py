@@ -72,3 +72,47 @@ def test_lien_communaute_et_journal(client):  # noqa: F811
     journal = client.get("/api/admin/journal", headers=h).json()
     lignes = journal if isinstance(journal, list) else journal.get("lignes", journal.get("items", []))
     assert any(l["action"] == "message" for l in lignes)
+
+
+def test_mineurs_et_sexe(client):  # noqa: F811
+    """Le filtre « mineurs à charge » s'applique à toute cible ; le sexe sert à la formule d'appel."""
+    h = admin_headers(client)
+
+    def creer(n, jours, **plus):
+        corps = {**payload(tel=f"6910000{n:02d}", jours=jours, nom=f"Volontaire {n}"), **plus}
+        r = client.post("/api/admin/volontaires", headers=h, json=corps)
+        assert r.status_code == 201, r.text
+        return r.json()
+
+    creer(1, ["2026-11-28"], nb_mineurs=2, sexe="F")
+    creer(2, ["2026-11-28"], sexe="H")
+    v3 = creer(3, ["2026-11-30"], nb_mineurs=1)
+
+    tous = client.get(URL, headers=h, params={"cible": "tous", "avec_mineurs": True}).json()
+    assert [(d["nom"], d["sexe"], d["nb_mineurs"]) for d in tous] == [("Volontaire 1", "F", 2), ("Volontaire 3", None, 1)]
+    jour = client.get(URL, headers=h, params={"cible": "jour", "jour": "2026-11-28", "avec_mineurs": True}).json()
+    assert [d["nom"] for d in jour] == ["Volontaire 1"]
+    assert len(client.get(URL, headers=h, params={"cible": "jour", "jour": "2026-11-28"}).json()) == 2
+
+    assert client.post("/api/admin/volontaires", headers=h, json={**payload(tel="691000099"), "sexe": "X"}).status_code == 422
+    # un client qui n'envoie pas le champ ne l'efface pas ; l'envoyer vide l'efface
+    corps = payload(tel="691000001", jours=["2026-11-28"], nom="Volontaire 1")
+    assert client.put(f"/api/public/moi/{tous[0]['token']}", json=corps).json()["sexe"] == "F"
+    assert client.put(f"/api/public/moi/{tous[0]['token']}", json={**corps, "sexe": None}).json()["sexe"] is None
+    assert client.put(f"/api/public/moi/{v3['token']}", json={**payload(tel="691000003", jours=["2026-11-30"]), "sexe": "H"}).json()["sexe"] == "H"
+
+
+def test_noter_sexe_depuis_messages(client):  # noqa: F811
+    h = admin_headers(client)
+    _, hr = creer_relais(client, h)
+    a = _inscrire(client, hr, 1, ["2026-11-28"])  # recrue de l'homme clé
+    b = _inscrire(client, h, 2, ["2026-11-28"])
+    u = "/api/admin/messages/destinataires/{}/sexe"
+    assert client.put(u.format(a["id"]), headers=hr, json={"sexe": "F"}).status_code == 204
+    assert client.put(u.format(b["id"]), headers=hr, json={"sexe": "H"}).status_code == 404  # pas sa recrue
+    assert client.put(u.format(b["id"]), headers=h, json={"sexe": "Z"}).status_code == 422
+    assert client.put(u.format(b["id"]), headers=h, json={"sexe": "H"}).status_code == 204
+    tous = {d["nom"]: d["sexe"] for d in client.get(URL, headers=h, params={"cible": "tous"}).json()}
+    assert tous == {"Volontaire 1": "F", "Volontaire 2": "H"}
+    assert client.put(u.format(b["id"]), headers=h, json={"sexe": None}).status_code == 204
+    assert client.get(f"/api/admin/volontaires/{b['id']}", headers=h).json()["sexe"] is None

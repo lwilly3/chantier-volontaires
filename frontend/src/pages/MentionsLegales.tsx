@@ -64,7 +64,7 @@ export default function MentionsLegales() {
 
         <h2>4. Les informations demandées</h2>
         <ul>
-          <li>ton nom et ton numéro WhatsApp ;</li>
+          <li>ton nom, ton numéro WhatsApp et si tu es un frère ou une sœur (pour s'adresser à toi correctement) ;</li>
           <li>ton assemblée et tes compétences ;</li>
           <li>les jours et moments où tu es disponible ;</li>
           <li>le nombre de mineurs à ta charge qui pourraient t'accompagner (aucun nom) ;</li>

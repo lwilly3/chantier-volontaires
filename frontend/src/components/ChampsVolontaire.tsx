@@ -35,6 +35,28 @@ export default function ChampsVolontaire({ valeur, onChange, assemblees, compete
         />
       </label>
 
+      <fieldset className="champ">
+        <legend>Tu es</legend>
+        <div className="segment">
+          {(
+            [
+              ["H", "Un frère"],
+              ["F", "Une sœur"],
+            ] as const
+          ).map(([s, l]) => (
+            <button
+              key={s}
+              type="button"
+              className={valeur.sexe === s ? "on" : ""}
+              aria-pressed={valeur.sexe === s}
+              onClick={() => maj("sexe", s)}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <label className="champ">
         <span>Numéro WhatsApp</span>
         <input

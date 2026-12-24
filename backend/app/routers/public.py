@@ -143,6 +143,7 @@ def inscription(data: InscriptionIn, db: Session = Depends(get_db)):
         competences=valider_profil(p, data.assemblee, data.competences),
         est_mineur=False,
         nb_mineurs=data.nb_mineurs,
+        sexe=data.sexe,
         remarques=data.remarques.strip(),
         token=nouveau_token(),
         source="public",
@@ -186,6 +187,8 @@ def modifier_profil(token: str, data: VolontaireIn, db: Session = Depends(get_db
     v.competences = valider_profil(p, data.assemblee, data.competences, actuelle=v.assemblee)
     v.nom, v.telephone, v.assemblee = data.nom, tel, data.assemblee
     v.nb_mineurs, v.remarques = data.nb_mineurs, data.remarques.strip()
+    if "sexe" in data.model_fields_set:  # un ancien client qui n'envoie pas le champ ne l'efface pas
+        v.sexe = data.sexe
     resume = synchroniser_disponibilites(
         db, p, v, [d.model_dump() for d in data.disponibilites], jours_figes_avant(p)
     )

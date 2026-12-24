@@ -30,6 +30,8 @@ def _destinataire(v: Volontaire, **extra) -> dict:
         "telephone": v.telephone,
         "token": v.token,
         "assemblee": v.assemblee,
+        "sexe": v.sexe,
+        "nb_mineurs": v.nb_mineurs or 0,
         "jour": None,
         "creneau": None,
         "en_reserve": False,
@@ -43,6 +45,7 @@ def destinataires(
     jour: date | None = None,
     reserve: Reserve = "attendus",
     assemblee: str | None = None,
+    avec_mineurs: bool = False,
     db: Session = Depends(get_db),
     moi: Utilisateur = Depends(gestion),
 ):
@@ -53,6 +56,7 @@ def destinataires(
     - assemblee : ceux d'une assemblée ;
     - recrues : ceux recrutés par la personne connectée ;
     - hors_dates : ceux dont des jours sont hors des dates du chantier, ou qui n'ont plus aucun jour.
+    `avec_mineurs` restreint n'importe quelle cible à ceux qui ont déclaré des mineurs à leur charge.
     Un homme clé ne peut viser que ses propres recrues."""
     if moi.role == "relais" and cible != "recrues":
         raise HTTPException(403, "Un homme clé peut écrire uniquement à ses recrues")
@@ -73,9 +77,12 @@ def destinataires(
         return [
             _destinataire(vols[l["volontaire_id"]], jour=jour.isoformat(), creneau=l["creneau"], en_reserve=l["en_reserve"])
             for l in lignes
+            if not avec_mineurs or (vols[l["volontaire_id"]].nb_mineurs or 0) > 0
         ]
 
     q = select(Volontaire).where(Volontaire.actif.is_(True)).options(selectinload(Volontaire.disponibilites))
+    if avec_mineurs:
+        q = q.where(Volontaire.nb_mineurs > 0)
     if cible == "hors_dates":
         # jours hors des dates du chantier, ou plus aucun jour dans ces dates : à prévenir
         etat = etat_jours_volontaires(db, set(jours_ouvres(p)))
@@ -90,6 +97,23 @@ def destinataires(
     elif cible == "recrues":
         q = q.where(Volontaire.recrute_par_id == moi.id)
     return [_destinataire(v) for v in db.scalars(q.order_by(Volontaire.nom))]
+
+
+class SexeIn(BaseModel):
+    sexe: Literal["H", "F"] | None
+
+
+@router.put("/destinataires/{vid}/sexe", status_code=204)
+def noter_sexe(vid: int, data: SexeIn, db: Session = Depends(get_db), moi: Utilisateur = Depends(gestion)):
+    """Frère ou sœur, noté au moment d'un envoi : retenu sur la fiche pour les messages suivants."""
+    v = db.get(Volontaire, vid)
+    if v is None or (moi.role == "relais" and v.recrute_par_id != moi.id):
+        raise HTTPException(404, "Volontaire introuvable")
+    if v.sexe != data.sexe:
+        v.sexe = data.sexe
+        libelle = {"H": "frère", "F": "sœur"}.get(data.sexe or "", "non précisé")
+        journaliser(db, moi.nom, "modification", v.id, f"Frère / sœur : {libelle} (noté depuis Messages)")
+        db.commit()
 
 
 class EnvoiIn(BaseModel):

@@ -13,6 +13,18 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+- **Messages aux volontaires ayant des mineurs à charge** : dans Messages, la case « Seulement ceux qui
+  ont des mineurs à leur charge » restreint n'importe quel choix de destinataires (tous, un jour, une
+  assemblée, mes recrues). Un modèle « Mineurs : rappel de sécurité » reprend les règles d'âge de la DC-82.
+- **Frère ou sœur** : le formulaire d'inscription demande si l'on est un frère ou une sœur (les personnes
+  déjà inscrites peuvent le préciser depuis leur lien personnel, l'équipe depuis la fiche). L'information
+  figure dans l'export CSV et dans les mentions légales.
+- **Formule d'appel des messages** : au choix, neutre (« Bonjour Jean ») ou fraternelle (« Bonjour frère
+  Jean », « Bonjour sœur Marie »), avec « Bonjour » ou « Bonsoir » (proposé selon l'heure). Quand on ne
+  sait pas encore si c'est un frère ou une sœur, on l'indique dans la liste d'envoi : le choix est
+  enregistré sur la fiche et repris pour les messages suivants. Les accords du type « attendu(e) »
+  suivent automatiquement. Nouveau champ `{salutation}` dans les modèles.
+
 ## [1.3.0] — 2026-12-24
 
 - **Rappel de sécurité sur l'âge** : le formulaire d'inscription affiche en tête un encart rappelant que

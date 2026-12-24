@@ -7,6 +7,8 @@ export interface Dispo {
   creneau: Creneau;
 }
 
+export type Sexe = "H" | "F";
+
 export interface VolontaireForm {
   nom: string;
   telephone: string;
@@ -14,6 +16,8 @@ export interface VolontaireForm {
   competences: string[];
   est_mineur: boolean;
   nb_mineurs: number;
+  /** « H » frère, « F » sœur, null tant qu'on ne le sait pas */
+  sexe: Sexe | null;
   remarques: string;
   disponibilites: Dispo[];
 }

@@ -34,6 +34,7 @@ export default function FicheVolontaire() {
       competences: data.competences,
       est_mineur: data.est_mineur,
       nb_mineurs: data.nb_mineurs,
+      sexe: data.sexe,
       remarques: data.remarques,
       disponibilites: data.disponibilites,
     });
