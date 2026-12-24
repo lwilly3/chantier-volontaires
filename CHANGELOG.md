@@ -13,6 +13,10 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+- **Export du calendrier de couverture : mention « Mineurs inclus » ou « Mineurs non inclus »**. L'image
+  et le PDF portent, en haut à droite, une étiquette qui dit si les chiffres comptent les mineurs
+  accompagnés ; la légende du bas le précise aussi.
+
 ## [1.8.0] — 2026-12-24
 
 - **Calendrier de couverture : compter aussi les mineurs**. Une case « Compter aussi les mineurs

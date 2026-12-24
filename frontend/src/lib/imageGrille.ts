@@ -213,6 +213,25 @@ export function imageCalendrier(
   const quand = exporteLe.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const heure = exporteLe.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   ctx.fillText(`${avecMineurs ? "Inscrits et mineurs" : "Inscrits"} par jour · exporté le ${quand} à ${heure}`, MARGE, MARGE + 34);
+  // Mention bien visible, en haut à droite : les chiffres comptent-ils les mineurs accompagnés ?
+  const mention = avecMineurs ? "MINEURS INCLUS" : "MINEURS NON INCLUS";
+  ctx.font = `800 12px ${POLICE}`;
+  const lMention = ctx.measureText(mention).width + 24;
+  ctx.fillStyle = avecMineurs ? melange(PRIMAIRE, 1) : FOND;
+  ctx.beginPath();
+  arrondi(ctx, largeur - MARGE - lMention, MARGE - 2, lMention, 26, 13);
+  ctx.fill();
+  if (!avecMineurs) {
+    ctx.strokeStyle = TEXTE;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    arrondi(ctx, largeur - MARGE - lMention + 1, MARGE - 1, lMention - 2, 24, 12);
+    ctx.stroke();
+  }
+  ctx.fillStyle = avecMineurs ? "#ffffff" : TEXTE;
+  ctx.textAlign = "center";
+  ctx.fillText(mention, largeur - MARGE - lMention / 2, MARGE + 12);
+  ctx.textAlign = "left";
   dessinerInscrits(ctx, lignesInscrits, MARGE, MARGE + 58);
 
   // Légende des couleurs
@@ -337,7 +356,7 @@ export function imageCalendrier(
   ctx.fillText(
     avecMineurs
       ? `Grand chiffre : volontaires inscrits (réserve comprise) et mineurs accompagnés (plafond : ${plafond} par jour).`
-      : `Grand chiffre : volontaires inscrits ce jour-là, réserve comprise (plafond : ${plafond} par jour).`,
+      : `Grand chiffre : volontaires inscrits ce jour-là, réserve comprise, sans les mineurs (plafond : ${plafond} par jour).`,
     MARGE, yPied,
   );
   if (joursMarge.length) {
