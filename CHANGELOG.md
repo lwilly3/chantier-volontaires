@@ -13,6 +13,8 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+## [1.5.0] — 2026-12-24
+
 - **Fiche du jour en image** : dans Couverture, le bouton « Exporter cette fiche en image » produit une
   image des prévisions du jour choisi (volontaires attendus, repas à prévoir, présents probables, mineurs,
   matin et après-midi, réserve, assemblées et compétences annoncées), sans aucun nom. Sur téléphone, elle
