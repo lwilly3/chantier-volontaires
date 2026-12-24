@@ -133,8 +133,8 @@ export default function ChampsVolontaire({ valeur, onChange, assemblees, compete
         )}
         {valeur.nb_mineurs > 0 && (
           <p className="avertissement">
-            Seuls les jeunes de 17 ans peuvent venir, sous encadrement et hors travaux à risques particuliers. Les
-            enfants et les jeunes de moins de 17 ans ne sont pas autorisés sur le chantier.
+            Les enfants et les jeunes de moins de 17 ans ne sont pas autorisés sur le chantier : ne compte ici que
+            les jeunes de 17 ans. Ils participent sous encadrement, hors travaux à risques particuliers.
           </p>
         )}
         {valeur.est_mineur && (

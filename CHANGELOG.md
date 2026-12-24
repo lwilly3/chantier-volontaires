@@ -13,6 +13,9 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+- **Mineurs à charge : rappel plus direct**. Le message affiché quand on coche la case commence par
+  l'interdiction pour les moins de 17 ans et demande de ne compter que les jeunes de 17 ans.
+
 ## [1.7.1] — 2026-12-24
 
 - **Rappel sur l'âge reformulé** : le formulaire d'inscription et le modèle de message « Mineurs : rappel
