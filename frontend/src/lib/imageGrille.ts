@@ -179,6 +179,8 @@ const NIVEAUX: Record<ReturnType<typeof niveau>, { fond: string; texte: string }
 /** Dessine le calendrier « Couverture par jour » (semaines lun → sam). */
 export function imageCalendrier(
   jours: JourCouverture[], plafond: number, seuil: number, exporteLe: Date, inscrits: string[] = [],
+  /** Comme à l'écran : le grand chiffre additionne les mineurs accompagnés aux inscrits. */
+  avecMineurs = false,
 ): HTMLCanvasElement {
   const MARGE = 20, LARG = 118, HAUT = 62, ESP = 6;
   // Les semaines de la période prévue, puis celles de la marge sous un séparateur
@@ -210,7 +212,7 @@ export function imageCalendrier(
   ctx.font = `13px ${POLICE}`;
   const quand = exporteLe.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const heure = exporteLe.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  ctx.fillText(`Inscrits par jour · exporté le ${quand} à ${heure}`, MARGE, MARGE + 34);
+  ctx.fillText(`${avecMineurs ? "Inscrits et mineurs" : "Inscrits"} par jour · exporté le ${quand} à ${heure}`, MARGE, MARGE + 34);
   dessinerInscrits(ctx, lignesInscrits, MARGE, MARGE + 58);
 
   // Légende des couleurs
@@ -300,10 +302,11 @@ export function imageCalendrier(
       ctx.font = `600 11px ${POLICE}`;
       ctx.fillText(avecMois ? court(iso).split(" ").slice(1).join(" ") : numeroJour(iso), x + 8, y + 13);
       ctx.globalAlpha = 1;
+      const affiche = j.total + (avecMineurs ? j.mineurs : 0);
       ctx.font = `800 20px ${POLICE}`;
-      ctx.fillText(String(j.total), x + 8, y + 35);
+      ctx.fillText(String(affiche), x + 8, y + 35);
       if (j.constate) {
-        const decalage = ctx.measureText(String(j.total)).width + 7;
+        const decalage = ctx.measureText(String(affiche)).width + 7;
         ctx.globalAlpha = 0.75;
         ctx.font = `700 11px ${POLICE}`;
         ctx.fillText(`✓${j.constate.adultes}`, x + 8 + decalage, y + 37);
@@ -314,7 +317,7 @@ export function imageCalendrier(
       ctx.beginPath();
       arrondi(ctx, x + 8, y + HAUT - 11, LARG - 16, 4, 2);
       ctx.fill();
-      const part = Math.min(1, j.total / plafond);
+      const part = Math.min(1, affiche / plafond);
       if (part > 0) {
         ctx.fillStyle = texte;
         ctx.globalAlpha = 0.6;
@@ -331,7 +334,12 @@ export function imageCalendrier(
   ctx.textAlign = "left";
   ctx.fillStyle = TEXTE_2;
   ctx.font = `12px ${POLICE}`;
-  ctx.fillText(`Grand chiffre : volontaires inscrits ce jour-là, réserve comprise (plafond : ${plafond} par jour).`, MARGE, yPied);
+  ctx.fillText(
+    avecMineurs
+      ? `Grand chiffre : volontaires inscrits (réserve comprise) et mineurs accompagnés (plafond : ${plafond} par jour).`
+      : `Grand chiffre : volontaires inscrits ce jour-là, réserve comprise (plafond : ${plafond} par jour).`,
+    MARGE, yPied,
+  );
   if (joursMarge.length) {
     yPied += 18;
     ctx.fillText("Marge : jours qui n'ont lieu que si le chantier se prolonge au-delà de la fin prévue.", MARGE, yPied);

@@ -593,6 +593,7 @@ a.badge { text-decoration: none; }
 .formule-appel .segment + .segment { margin-top: 0.5rem; }
 .formule-appel .segment button { font-size: 0.9rem; }
 .filtre-mineurs { margin: 0 0 0.6rem; }
+.option-mineurs { margin: 0 0 0.8rem; }
 .liens-personnels h3 { margin: 0.2rem 0 0.4rem; }
 .liste-liens { list-style: none; padding: 0; margin: 1rem 0 0; }
 .liste-liens li { border-top: 1px solid var(--bordure); padding: 0.8rem 0; }

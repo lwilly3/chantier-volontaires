@@ -13,10 +13,28 @@ import { useSession } from "../../lib/session";
 import type { Couverture as TCouverture, JourCouverture, VolontaireDuJour } from "../../lib/types";
 import { LIBELLE_CRENEAU, type Semaine } from "../../lib/dates";
 
+const CLE_AVEC_MINEURS = "volontaires.couverture.avecMineurs";
+
 export default function Couverture() {
   const [data, setData] = useState<TCouverture | null>(null);
   const [erreur, setErreur] = useState("");
   const [selection, setSelection] = useState<string | null>(null);
+  // Affichage seulement : le calendrier additionne les mineurs accompagnés aux inscrits (retenu sur l'appareil)
+  const [avecMineurs, setAvecMineurs] = useState(() => {
+    try {
+      return localStorage.getItem(CLE_AVEC_MINEURS) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const basculerMineurs = (v: boolean) => {
+    setAvecMineurs(v);
+    try {
+      localStorage.setItem(CLE_AVEC_MINEURS, v ? "1" : "0");
+    } catch {
+      /* ignoré */
+    }
+  };
 
   const charger = (initial: boolean) =>
     api<TCouverture>("/api/admin/couverture")
@@ -55,18 +73,19 @@ export default function Couverture() {
               {s.cases.map((iso, i) => {
                 if (!iso) return <span key={i} className="cal-case hors" />;
                 const j = parJour.get(iso)!;
-                const pct = Math.min(100, Math.round((j.total / plafond) * 100));
+                const affiche = j.total + (avecMineurs ? j.mineurs : 0);
+                const pct = Math.min(100, Math.round((affiche / plafond) * 100));
                 const premierDuMois = versDate(iso).getDate() === 1 || iso === data.jours[0].jour || iso === joursMarge[0];
                 return (
                   <button
                     key={iso}
                     className={`cal-case ${niveau(j, plafond)} ${marge ? "marge" : ""} ${selection === iso ? "sel" : ""}`}
                     onClick={() => setSelection(iso)}
-                    aria-label={`${court(iso)}${marge ? " (marge)" : ""} : ${j.total} sur ${plafond}`}
+                    aria-label={`${court(iso)}${marge ? " (marge)" : ""} : ${affiche}${avecMineurs ? " avec les mineurs" : ""} sur ${plafond}`}
                   >
                     <span className="cal-date">{premierDuMois ? court(iso).split(" ").slice(1).join(" ") : numeroJour(iso)}</span>
                     <span className="cal-total">
-                      {j.total}
+                      {affiche}
                       {j.constate && <span className="cal-constate" title="Présents constatés">✓{j.constate.adultes}</span>}
                     </span>
                     <span className="jauge"><span style={{ width: `${pct}%` }} /></span>
@@ -110,6 +129,13 @@ export default function Couverture() {
             {joursMarge.length > 0 && <span className="niv marge">marge</span>}
           </div>
         </div>
+        <label className="case-a-cocher option-mineurs">
+          <input type="checkbox" checked={avecMineurs} onChange={(e) => basculerMineurs(e.target.checked)} />
+          <span>
+            Compter aussi les mineurs accompagnés
+            <small> (affichage seulement : les couleurs suivent toujours le plafond)</small>
+          </span>
+        </label>
         <div className="calendrier">
           <div className="cal-entete">
             {ENTETES_SEMAINE.map((n) => <span key={n}>{n}</span>)}
@@ -128,7 +154,7 @@ export default function Couverture() {
           aujourdhui={data.aujourdhui}
           prefixe="couverture"
           titre="Couverture par jour"
-          dessiner={(js, date) => imageCalendrier(js, plafond, data.seuil_alerte, date, inscrits)}
+          dessiner={(js, date) => imageCalendrier(js, plafond, data.seuil_alerte, date, inscrits, avecMineurs)}
         />
       </section>
 
