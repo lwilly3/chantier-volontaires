@@ -92,10 +92,12 @@ const MODELES: { id: string; titre: string; texte: string }[] = [
     id: "mineurs",
     titre: "Mineurs : rappel de sécurité",
     texte:
-      "{salutation}, tu as indiqué pouvoir venir au chantier avec un ou plusieurs mineurs à ta charge. Pour leur " +
-      "protection, les enfants et les jeunes de moins de 17 ans ne sont pas autorisés sur le chantier : merci de ne pas " +
-      "les y amener. Seuls les jeunes de 17 ans peuvent venir, sous encadrement et hors travaux à risques " +
-      "particuliers. Nous t'encourageons à lire la DC-82, « Travaillons ensemble en toute sécurité ».",
+      "{salutation}, merci de tout cœur pour les efforts que tu fais pour être présent(e) au chantier, et pour ta " +
+      "disposition à y accompagner les jeunes dont tu as la charge : c'est un bel exemple pour eux. Pour leur " +
+      "protection, nous te serions reconnaissants de bien vouloir t'assurer que ceux qui t'accompagneront ont au moins " +
+      "17 ans, l'âge autorisé pour participer aux travaux, sous encadrement et hors travaux à risques particuliers. " +
+      "Les plus jeunes ne peuvent malheureusement pas être admis sur le chantier. Pour en savoir plus, nous " +
+      "t'encourageons à lire la DC-82, « Travaillons ensemble en toute sécurité ». Merci encore pour ton aide précieuse !",
   },
   {
     id: "communaute",
