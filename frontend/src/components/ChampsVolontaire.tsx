@@ -109,6 +109,12 @@ export default function ChampsVolontaire({ valeur, onChange, assemblees, compete
             <button type="button" onClick={() => maj("nb_mineurs", Math.min(10, valeur.nb_mineurs + 1))} aria-label="Un de plus">+</button>
           </div>
         )}
+        {valeur.nb_mineurs > 0 && (
+          <p className="avertissement">
+            À 17 ans, un jeune peut participer sous encadrement, hors travaux à risques particuliers. Les plus jeunes
+            restent en dehors de la zone de chantier, sous ta surveillance.
+          </p>
+        )}
         {valeur.est_mineur && (
           <p className="avertissement">Inscrit comme mineur avec l'ancien formulaire : à vérifier avec ses parents.</p>
         )}

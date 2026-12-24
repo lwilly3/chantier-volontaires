@@ -13,6 +13,11 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+- **Rappel de sécurité sur l'âge** : le formulaire d'inscription affiche en tête un encart rappelant que
+  la zone de chantier n'est pas ouverte aux enfants ni aux jeunes de moins de 17 ans, et encourageant à
+  lire la DC-82. Un rappel apparaît aussi quand on déclare des mineurs à sa charge, et le texte de la
+  case « J'ai 18 ans ou plus » a été précisé.
+
 ## [1.2.0] — 2026-12-09
 
 - **Export en PDF** : le calendrier « Couverture par jour » et la grille des compétences s'exportent

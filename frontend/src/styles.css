@@ -461,6 +461,14 @@ a.badge { text-decoration: none; }
   font-size: 1.3rem; font-weight: 700; cursor: pointer;
 }
 .compteur span { min-width: 6.5rem; text-align: center; }
+.carte.securite {
+  border: 2px solid var(--accent);
+  border-left-width: 6px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  margin-bottom: 1rem;
+}
+.carte.securite h2 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+.carte.securite p { margin: 0; }
 .majorite { border-color: var(--accent); }
 .majorite .case-a-cocher { align-items: flex-start; margin: 0; }
 .majorite .case-a-cocher input { margin-top: 2px; flex-shrink: 0; }

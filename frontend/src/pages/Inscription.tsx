@@ -130,6 +130,15 @@ export default function Inscription() {
       )}
       {config.message_accueil && <p className="intro">{config.message_accueil}</p>}
 
+      <aside className="carte securite" role="note">
+        <h2>Sécurité : la zone de chantier n'est pas ouverte aux enfants</h2>
+        <p>
+          Pour leur protection, les enfants et les jeunes de moins de 17 ans n'y sont pas admis. Nous t'encourageons à
+          lire la DC-82, <i>Travaillons ensemble en toute sécurité : normes pour nos activités de construction et de
+          maintenance</i>.
+        </p>
+      </aside>
+
       <form onSubmit={envoyer} className="formulaire">
         <section className="carte">
           <h2><span className="etape">1</span> Tes informations</h2>
@@ -156,8 +165,8 @@ export default function Inscription() {
             <span>
               <b>J'ai 18 ans ou plus.</b>
               <small>
-                {" "}Les mineurs ne s'inscrivent pas eux-mêmes : ils peuvent venir accompagnés de leur parent ou tuteur,
-                qui l'indique dans son inscription.
+                {" "}Les mineurs ne s'inscrivent pas eux-mêmes : leur parent ou tuteur les indique dans son
+                inscription. Seuls les jeunes de 17 ans peuvent participer au chantier, sous encadrement.
               </small>
             </span>
           </label>
