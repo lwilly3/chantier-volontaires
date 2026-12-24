@@ -114,3 +114,40 @@ def test_mineurs_dans_le_plafond(client):  # noqa: F811
     assert j["presents"] == 2 and j["reserve"] == 1 and j["occupation"] == 4 and j["statut"] == "complet"
     liste = client.get("/api/admin/jours/2026-11-23", headers=h).json()["volontaires"]
     assert [v["en_reserve"] for v in liste] == [False, False, True]
+
+
+def test_liens_personnels_temporaires(client):  # noqa: F811
+    """Un lien par personne désignée, sans mot de passe, valable seulement sur sa période."""
+    h = admin_headers(client)
+    _, hr = creer_relais(client, h)
+    inscrire(client, 4, ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-04"])
+    u = "/api/admin/presences-liens"
+    assert client.post(u, headers=hr, json={"nom": "Paul", "valable_du": "2026-12-01", "valable_au": "2026-12-05"}).status_code == 403
+    assert client.post(u, headers=h, json={"nom": "Paul", "valable_du": "2026-12-05", "valable_au": "2026-12-01"}).status_code == 422
+    r = client.post(u, headers=h, json={"nom": " Paul  Ngono ", "valable_du": "2026-12-01", "valable_au": "2026-12-05"})
+    assert r.status_code == 201 and r.json()["nom"] == "Paul Ngono" and r.json()["etat"] == "actif"
+    a = r.json()
+    hp = {"Authorization": f"Bearer lien.{a['token']}"}
+
+    # fonctionne sans que le lien à mot de passe soit activé ; seuls les jours de la période, jusqu'à aujourd'hui
+    assert client.get("/api/presences/etat").json()["actif"] is False
+    j = client.get("/api/presences/jours", headers=hp).json()
+    assert j["nom"] == "Paul Ngono" and [x["jour"] for x in j["jours"]] == ["2026-12-02", "2026-12-01"]
+    r = client.put("/api/presences/2026-12-02", headers=hp, json={"adultes": 3})
+    assert r.status_code == 200 and r.json()["saisi_par"] == "Paul Ngono (lien personnel)"
+    assert client.put("/api/presences/2026-11-30", headers=hp, json={"adultes": 3}).status_code == 403  # avant sa période
+    assert client.put("/api/presences/2026-12-04", headers=hp, json={"adultes": 3}).status_code == 422  # futur
+    assert client.get("/api/admin/couverture", headers=hp).status_code == 401  # rien d'autre de l'application
+    assert client.get("/api/presences/jours", headers={"Authorization": "Bearer lien.inconnu"}).status_code == 403
+
+    # pas encore commencé, puis expiré après raccourcissement, puis supprimé
+    futur = client.post(u, headers=h, json={"nom": "Marie", "valable_du": "2026-12-07", "valable_au": "2026-12-12"}).json()
+    assert futur["etat"] == "a_venir"
+    r = client.get("/api/presences/jours", headers={"Authorization": f"Bearer lien.{futur['token']}"})
+    assert r.status_code == 403 and "commence" in r.json()["detail"]
+    r = client.put(f"{u}/{a['id']}", headers=h, json={"nom": "Paul Ngono", "valable_du": "2026-11-23", "valable_au": "2026-12-01"})
+    assert r.json()["etat"] == "expire"
+    assert "pris fin" in client.get("/api/presences/jours", headers=hp).json()["detail"]
+    assert len(client.get(u, headers=h).json()) == 2
+    assert client.delete(f"{u}/{futur['id']}", headers=h).status_code == 204
+    assert [x["nom"] for x in client.get(u, headers=h).json()] == ["Paul Ngono"]

@@ -13,6 +13,17 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+- **Fiche du jour en image** : dans Couverture, le bouton « Exporter cette fiche en image » produit une
+  image des prévisions du jour choisi (volontaires attendus, repas à prévoir, présents probables, mineurs,
+  matin et après-midi, réserve, assemblées et compétences annoncées), sans aucun nom. Sur téléphone, elle
+  s'ouvre directement dans le partage (WhatsApp…) ; sur ordinateur, elle se télécharge.
+
+- **Liens personnels temporaires pour compter les présents** : dans Réglages → Saisie des présences, le
+  responsable crée un lien par personne désignée, sans mot de passe, valable seulement du jour au jour
+  choisis. La personne n'indique les présents que pour les jours de sa période, son nom est noté à chaque
+  saisie, et le lien se prolonge, se raccourcit ou se supprime à tout moment. Chaque lien s'envoie par
+  WhatsApp ou se copie. Le lien commun avec mot de passe reste disponible.
+
 ## [1.4.0] — 2026-12-24
 
 - **Messages aux volontaires ayant des mineurs à charge** : dans Messages, la case « Seulement ceux qui

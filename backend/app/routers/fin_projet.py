@@ -11,7 +11,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import ConfigEmail, Disponibilite, Jeton, Journal, Presence, Utilisateur, Volontaire
+from ..models import AccesPresences, ConfigEmail, Disponibilite, Jeton, Journal, Presence, Utilisateur, Volontaire
 from ..security import responsable, verify_password
 from ..services import get_parametres, journaliser
 
@@ -70,6 +70,7 @@ def fin_de_projet(data: FinProjetIn, db: Session = Depends(get_db), moi: Utilisa
     # Le journal contient des noms, des numéros et des extraits de messages
     db.execute(delete(Journal))
     db.execute(delete(Jeton))
+    db.execute(delete(AccesPresences))
 
     if data.supprimer_comptes:
         db.execute(update(Volontaire).values(recrute_par_id=None))

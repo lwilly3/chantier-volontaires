@@ -593,6 +593,11 @@ a.badge { text-decoration: none; }
 .formule-appel .segment + .segment { margin-top: 0.5rem; }
 .formule-appel .segment button { font-size: 0.9rem; }
 .filtre-mineurs { margin: 0 0 0.6rem; }
+.liens-personnels h3 { margin: 0.2rem 0 0.4rem; }
+.liste-liens { list-style: none; padding: 0; margin: 1rem 0 0; }
+.liste-liens li { border-top: 1px solid var(--bordure); padding: 0.8rem 0; }
+.liste-liens li.expire { opacity: 0.6; }
+.liste-liens .titre-section { margin-bottom: 0.5rem; }
 .champs.deux { grid-template-columns: 1fr 1fr; }
 @media (max-width: 560px) { .champs.deux { grid-template-columns: 1fr; } }
 @media (prefers-color-scheme: dark) { .apercu-message { background: #1f3a2c; } }

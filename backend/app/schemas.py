@@ -90,6 +90,23 @@ class PresencesConnexionIn(BaseModel):
     nom: str = Field(min_length=2, max_length=60)
 
 
+class AccesPresencesIn(BaseModel):
+    nom: str = Field(min_length=2, max_length=60)
+    valable_du: date
+    valable_au: date
+
+    @field_validator("nom")
+    @classmethod
+    def _nom_propre(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @model_validator(mode="after")
+    def _periode(self):
+        if self.valable_au < self.valable_du:
+            raise ValueError("La fin de l'accès ne peut pas précéder son début")
+        return self
+
+
 class AccesIn(BaseModel):
     code: str = Field(max_length=40)
 

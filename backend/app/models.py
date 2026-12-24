@@ -216,3 +216,20 @@ class Presence(Base):
     note: Mapped[str] = mapped_column(Text, default="")
     saisi_par: Mapped[str] = mapped_column(String(200), default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
+class AccesPresences(Base):
+    """Lien personnel et temporaire remis à une personne désignée pour indiquer les présents.
+
+    Le lien suffit (pas de mot de passe) : il ne vaut que du `valable_du` au `valable_au`, pour les
+    jours de cette période, et se supprime à tout moment."""
+
+    __tablename__ = "acces_presences"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nom: Mapped[str] = mapped_column(String(60))
+    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    valable_du: Mapped[date] = mapped_column(Date)
+    valable_au: Mapped[date] = mapped_column(Date)
+    cree_par: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

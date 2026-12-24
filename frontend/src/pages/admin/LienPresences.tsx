@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import LiensPersonnelsPresences from "../../components/LiensPersonnelsPresences";
 import Section from "../../components/Section";
 import { api, ApiError } from "../../lib/api";
 import { copier, lienWhatsApp } from "../../lib/liens";
@@ -16,6 +17,7 @@ export default function LienPresences() {
   const [dernierMdp, setDernierMdp] = useState(""); // affiché une seule fois, juste après l'enregistrement
   const [etat, setEtat] = useState({ erreur: "", ok: "" });
   const [copie, setCopie] = useState(false);
+  const [nbLiens, setNbLiens] = useState(0);
 
   useEffect(() => {
     api<Parametres>("/api/admin/parametres").then((d) => {
@@ -60,13 +62,24 @@ export default function LienPresences() {
     <Section
       id="presences"
       titre="Saisie des présences"
-      resume="Lien protégé pour indiquer les présents du jour"
-      badge={<span className={`badge ${p.presences_actif ? "ok" : "vide"}`}>{p.presences_actif ? "Lien actif" : "Désactivé"}</span>}
+      resume="Liens pour les personnes désignées qui comptent les présents"
+      badge={
+        <span className={`badge ${p.presences_actif || nbLiens > 0 ? "ok" : "vide"}`}>
+          {nbLiens > 0 ? `${nbLiens} lien${nbLiens > 1 ? "s" : ""} personnel${nbLiens > 1 ? "s" : ""}` : p.presences_actif ? "Lien actif" : "Désactivé"}
+        </span>
+      }
     >
       <p className="aide">
-        Facultatif. Un lien dédié, protégé par mot de passe, permet aux personnes désignées d'indiquer chaque jour
-        le nombre approximatif de présents. Elles ne voient rien d'autre de l'application. Les responsables et
-        adjoints peuvent aussi le faire depuis la fiche du jour (Couverture). Ces chiffres alimentent l'onglet Analyses.
+        Facultatif. Les personnes désignées indiquent chaque jour le nombre approximatif de présents, sans rien voir
+        d'autre de l'application. Les responsables et adjoints peuvent aussi le faire depuis la fiche du jour
+        (Couverture). Ces chiffres alimentent l'onglet Analyses.
+      </p>
+      <LiensPersonnelsPresences onNombre={setNbLiens} />
+
+      <div className="sous-carte">
+      <h3>Lien commun avec mot de passe</h3>
+      <p className="aide">
+        Autre possibilité : un seul lien pour tout le monde, protégé par un mot de passe, sans date de fin.
       </p>
       <form className="formulaire" onSubmit={enregistrer}>
         <label className="case-a-cocher">
@@ -89,6 +102,7 @@ export default function LienPresences() {
         {etat.ok && <p className="ok">{etat.ok}</p>}
         <button className="bouton principal" disabled={actif === p.presences_actif && !mdp}>Enregistrer</button>
       </form>
+      </div>
 
       {p.presences_actif && (
         <div className="sous-carte">

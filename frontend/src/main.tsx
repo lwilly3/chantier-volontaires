@@ -38,6 +38,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/" element={<Inscription />} />
           <Route path="/moi/:token" element={<Moi />} />
           <Route path="/presences" element={<Presences />} />
+          <Route path="/presences/:lien" element={<Presences />} />
           <Route path="/mentions-legales" element={<MentionsLegales />} />
           <Route path="/admin/connexion" element={<Connexion />} />
           <Route path="/admin/invitation/:token" element={<Jeton />} />

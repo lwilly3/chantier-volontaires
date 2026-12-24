@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useParams } from "react-router-dom";
 import SaisiePresents from "../components/SaisiePresents";
 import { api, ApiError } from "../lib/api";
 import { long } from "../lib/dates";
@@ -32,21 +33,24 @@ function ecrireJeton(t: string) {
   }
 }
 
-/** Lien dédié : saisie du nombre de présents par les personnes désignées (mot de passe). */
+/** Lien dédié : saisie du nombre de présents par les personnes désignées.
+ *  /presences demande le mot de passe commun ; /presences/<lien> est un lien personnel et temporaire, sans mot de passe. */
 export default function Presences() {
+  const { lien } = useParams();
   const [etat, setEtat] = useState<{ actif: boolean; nom_chantier: string } | null>(null);
-  const [jeton, setJeton] = useState(lireJeton);
-  const [data, setData] = useState<{ nom: string; jours: Jour[] } | null>(null);
+  const [jetonMdp, setJeton] = useState(lireJeton);
+  const jeton = lien ? `lien.${lien}` : jetonMdp;
+  const [data, setData] = useState<{ nom: string; jours: Jour[]; valable_au: string | null } | null>(null);
   const [erreur, setErreur] = useState("");
   const [tousLesJours, setTousLesJours] = useState(false);
 
   const entete = { Authorization: `Bearer ${jeton}` };
 
   const charger = () =>
-    api<{ nom: string; jours: Jour[] }>("/api/presences/jours", { headers: entete })
+    api<{ nom: string; jours: Jour[]; valable_au: string | null }>("/api/presences/jours", { headers: entete })
       .then(setData)
       .catch((e: ApiError) => {
-        if (e.status === 401) {
+        if (e.status === 401 && !lien) {
           ecrireJeton("");
           setJeton("");
         }
@@ -61,8 +65,15 @@ export default function Presences() {
     if (jeton) charger();
   }, [jeton]);
 
-  if (!etat) return <Ecran titre="Présents du jour"><p className="chargement">Chargement…</p></Ecran>;
-  if (!etat.actif) {
+  if (lien && !data) {
+    return (
+      <Ecran titre="Présents du jour">
+        {erreur ? <div className="carte"><p>{erreur}</p></div> : <p className="chargement">Chargement…</p>}
+      </Ecran>
+    );
+  }
+  if (!lien && !etat) return <Ecran titre="Présents du jour"><p className="chargement">Chargement…</p></Ecran>;
+  if (!lien && etat && !etat.actif) {
     return (
       <Ecran titre="Présents du jour">
         <div className="carte"><p>La saisie des présences n'est pas activée. Rapproche-toi du service volontaires.</p></div>
@@ -72,7 +83,7 @@ export default function Presences() {
   if (!jeton) {
     return (
       <Connexion
-        titre={etat.nom_chantier}
+        titre={etat?.nom_chantier ?? "Présents du jour"}
         erreurInitiale={erreur}
         onConnecte={(t) => {
           ecrireJeton(t);
@@ -91,9 +102,12 @@ export default function Presences() {
       <p className="intro">
         Bonjour <b>{data.nom.split(" ")[0]}</b>. Indique à peu près combien de personnes étaient présentes. C'est
         facultatif et modifiable : un nombre approximatif suffit.
+        {data.valable_au && <> Ton lien est valable jusqu'au {long(data.valable_au)}.</>}
       </p>
       {data.jours.length === 0 && (
-        <div className="carte"><p>Le chantier n'a pas encore commencé : reviens le premier jour.</p></div>
+        <div className="carte">
+          <p>{lien ? "Aucun jour de chantier à renseigner pour le moment." : "Le chantier n'a pas encore commencé : reviens le premier jour."}</p>
+        </div>
       )}
       {affiches.map((j, i) => (
         <section className="carte" key={j.jour}>
@@ -116,6 +130,7 @@ export default function Presences() {
       {!tousLesJours && data.jours.length > 6 && (
         <button className="bouton large" onClick={() => setTousLesJours(true)}>Voir les jours plus anciens</button>
       )}
+      {!lien && (
       <p className="lien-secondaire">
         <button
           type="button"
@@ -129,6 +144,7 @@ export default function Presences() {
           Se déconnecter
         </button>
       </p>
+      )}
     </Ecran>
   );
 }

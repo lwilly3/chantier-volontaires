@@ -1,4 +1,4 @@
-import { court, ENTETES_SEMAINE, intervalle, jourSemaine, numeroJour, semaines, titreMarge, versDate } from "./dates";
+import { court, ENTETES_SEMAINE, intervalle, jourSemaine, long, numeroJour, semaines, titreMarge, versDate } from "./dates";
 import { niveau } from "./couverture";
 import type { JourCouverture } from "./types";
 
@@ -337,6 +337,160 @@ export function imageCalendrier(
     ctx.fillText("Marge : jours qui n'ont lieu que si le chantier se prolonge au-delà de la fin prévue.", MARGE, yPied);
   }
   if (jours.some((j) => j.constate)) ctx.fillText("✓ : présents constatés sur place.", MARGE, yPied + 18);
+
+  return canvas;
+}
+
+/** Coupe un libellé en lignes qui tiennent dans la largeur donnée (la police doit déjà être réglée). */
+function couper(ctx: CanvasRenderingContext2D, texte: string, largeurMax: number): string[] {
+  const lignes: string[] = [];
+  for (const mot of texte.split(" ")) {
+    const essai = lignes.length ? `${lignes[lignes.length - 1]} ${mot}` : mot;
+    if (lignes.length && ctx.measureText(essai).width <= largeurMax) lignes[lignes.length - 1] = essai;
+    else lignes.push(mot);
+  }
+  return lignes;
+}
+
+/** Dessine la fiche d'un jour : prévisions (attendus, repas, mineurs, créneaux), assemblées et compétences.
+ *  Aucun nom : l'image peut être transmise à la cuisine ou aux responsables de travaux. */
+export function imageJour(jour: JourCouverture, plafond: number, exporteLe: Date, titreChantier = ""): HTMLCanvasElement {
+  const MARGE = 20, LARGEUR = 460, ESP = 8, H_TUILE = 76, H_PUCE = 28;
+  const utile = LARGEUR - MARGE * 2;
+  const lTuile = (utile - ESP) / 2;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d")!;
+  const s = (n: number) => (n > 1 ? "s" : "");
+
+  const tuiles: { valeur: string; libelle: string; fond: string }[] = [
+    { valeur: String(jour.presents), libelle: `volontaire${s(jour.presents)} attendu${s(jour.presents)}`, fond: "#efeae0" },
+    { valeur: String(jour.presents + jour.mineurs), libelle: `repas à prévoir${jour.mineurs > 0 ? " (mineurs inclus)" : ""}`, fond: "#efeae0" },
+  ];
+  if (jour.probables != null)
+    tuiles.push({
+      valeur: `≈ ${jour.probables}`,
+      libelle: `présents probables${jour.repas_probables != null ? ` · ≈ ${jour.repas_probables} repas` : ""}`,
+      fond: melange([0xe0, 0xa4, 0x3a], 0.2),
+    });
+  if (jour.mineurs > 0)
+    tuiles.push({ valeur: `+${jour.mineurs}`, libelle: `mineur${s(jour.mineurs)} accompagné${s(jour.mineurs)}`, fond: "#efeae0" });
+  tuiles.push({ valeur: String(jour.matin), libelle: "le matin", fond: "#efeae0" });
+  tuiles.push({ valeur: String(jour.apres_midi), libelle: "l'après-midi", fond: "#efeae0" });
+  if (jour.reserve > 0) tuiles.push({ valeur: String(jour.reserve), libelle: "en réserve", fond: melange(DANGER, 0.14) });
+
+  // Pastilles « libellé : nombre », réparties sur autant de lignes qu'il faut
+  type Puce = { libelle: string; nombre: string; x: number; ligne: number; l: number };
+  const placer = (entrees: [string, number][]): { puces: Puce[]; lignes: number } => {
+    const puces: Puce[] = [];
+    let x = 0, ligne = 0;
+    for (const [nom, n] of entrees) {
+      ctx.font = `13px ${POLICE}`;
+      const lLibelle = ctx.measureText(`${nom} : `).width;
+      ctx.font = `700 13px ${POLICE}`;
+      const l = Math.min(utile, lLibelle + ctx.measureText(String(n)).width + 22);
+      if (x > 0 && x + l > utile) {
+        x = 0;
+        ligne++;
+      }
+      puces.push({ libelle: `${nom} : `, nombre: String(n), x, ligne, l });
+      x += l + 6;
+    }
+    return { puces, lignes: puces.length ? ligne + 1 : 0 };
+  };
+  const groupes = [
+    { titre: "PAR ASSEMBLÉE", ...placer(Object.entries(jour.par_assemblee)) },
+    { titre: "COMPÉTENCES ANNONCÉES", ...placer(Object.entries(jour.par_competence)) },
+  ].filter((g) => g.puces.length > 0);
+
+  const hautTitre = 70 + (titreChantier ? 20 : 0);
+  const hautTuiles = Math.ceil(tuiles.length / 2) * (H_TUILE + ESP);
+  const hautGroupes = groupes.reduce((h, g) => h + 26 + g.lignes * (H_PUCE + 6) + 6, 0);
+  const aCompetences = Object.keys(jour.par_competence).length > 0;
+  const hautPied = 18 + (aCompetences ? 18 : 0) + (jour.marge ? 18 : 0);
+  const hauteur = MARGE + hautTitre + hautTuiles + 8 + hautGroupes + hautPied + MARGE;
+  canvas.width = LARGEUR * ECH;
+  canvas.height = hauteur * ECH;
+  ctx.scale(ECH, ECH);
+  ctx.fillStyle = FOND;
+  ctx.fillRect(0, 0, LARGEUR, hauteur);
+  ctx.textBaseline = "middle";
+
+  // Titre : chantier, jour, puis total / plafond à droite
+  let y = MARGE;
+  if (titreChantier) {
+    ctx.fillStyle = TEXTE_2;
+    ctx.font = `700 11px ${POLICE}`;
+    ctx.fillText(titreChantier.toUpperCase(), MARGE, y + 6);
+    y += 20;
+  }
+  const badge = `${jour.total} / ${plafond}`;
+  ctx.font = `700 13px ${POLICE}`;
+  const lBadge = ctx.measureText(badge).width + 20;
+  const { fond, texte } = NIVEAUX[niveau(jour, plafond)];
+  ctx.fillStyle = fond;
+  ctx.beginPath();
+  arrondi(ctx, LARGEUR - MARGE - lBadge, y, lBadge, 24, 12);
+  ctx.fill();
+  ctx.fillStyle = texte;
+  ctx.textAlign = "center";
+  ctx.fillText(badge, LARGEUR - MARGE - lBadge / 2, y + 13);
+  ctx.textAlign = "left";
+  ctx.fillStyle = TEXTE;
+  ctx.font = `800 20px ${POLICE}`;
+  ctx.fillText(long(jour.jour), MARGE, y + 12);
+  ctx.fillStyle = TEXTE_2;
+  ctx.font = `12px ${POLICE}`;
+  const quand = exporteLe.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const heure = exporteLe.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  ctx.fillText(`Prévisions${jour.marge ? " (jour de marge)" : ""} · exporté le ${quand} à ${heure}`, MARGE, y + 40);
+  y = MARGE + hautTitre;
+
+  // Tuiles de chiffres, sur deux colonnes
+  tuiles.forEach((t, i) => {
+    const x = MARGE + (i % 2) * (lTuile + ESP);
+    const yt = y + Math.floor(i / 2) * (H_TUILE + ESP);
+    ctx.fillStyle = t.fond;
+    ctx.beginPath();
+    arrondi(ctx, x, yt, lTuile, H_TUILE, 10);
+    ctx.fill();
+    ctx.fillStyle = TEXTE;
+    ctx.font = `800 22px ${POLICE}`;
+    ctx.fillText(t.valeur, x + 12, yt + 22);
+    ctx.fillStyle = TEXTE_2;
+    ctx.font = `13px ${POLICE}`;
+    couper(ctx, t.libelle, lTuile - 24).slice(0, 2).forEach((l, n) => ctx.fillText(l, x + 12, yt + 45 + n * 16));
+  });
+  y += hautTuiles + 8;
+
+  // Assemblées puis compétences
+  for (const g of groupes) {
+    ctx.fillStyle = TEXTE_2;
+    ctx.font = `700 11px ${POLICE}`;
+    ctx.fillText(g.titre, MARGE, y + 10);
+    y += 26;
+    for (const p of g.puces) {
+      const yp = y + p.ligne * (H_PUCE + 6);
+      ctx.fillStyle = "#efeae0";
+      ctx.beginPath();
+      arrondi(ctx, MARGE + p.x, yp, p.l, H_PUCE, H_PUCE / 2);
+      ctx.fill();
+      ctx.fillStyle = TEXTE;
+      ctx.font = `13px ${POLICE}`;
+      ctx.fillText(p.libelle, MARGE + p.x + 11, yp + H_PUCE / 2 + 1);
+      const decalage = ctx.measureText(p.libelle).width;
+      ctx.font = `700 13px ${POLICE}`;
+      ctx.fillText(p.nombre, MARGE + p.x + 11 + decalage, yp + H_PUCE / 2 + 1);
+    }
+    y += g.lignes * (H_PUCE + 6) + 6;
+  }
+
+  // Pied : comment lire les chiffres
+  ctx.fillStyle = TEXTE_2;
+  ctx.font = `12px ${POLICE}`;
+  y += 8;
+  ctx.fillText(`${badge} : inscrits ce jour-là, réserve comprise, sur le plafond du jour.`, MARGE, y);
+  if (aCompetences) ctx.fillText("Une personne qui a plusieurs compétences compte dans chacune.", MARGE, (y += 18));
+  if (jour.marge) ctx.fillText("Jour de marge : n'a lieu que si le chantier se prolonge.", MARGE, (y += 18));
 
   return canvas;
 }

@@ -1,6 +1,8 @@
 """Présents constatés (facultatif) : saisie par l'équipe ou via le lien dédié /presences,
 et analyses (taux de présence, par jour de la semaine, estimations pour les jours à venir)."""
+import secrets
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 import jwt
@@ -11,9 +13,9 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import Parametres, Presence, Utilisateur
+from ..models import AccesPresences, Parametres, Presence, Utilisateur
 from ..ratelimit import limit
-from ..schemas import ParametresIO, PresenceIn, PresencesAccesIn, PresencesConnexionIn
+from ..schemas import AccesPresencesIn, ParametresIO, PresenceIn, PresencesAccesIn, PresencesConnexionIn
 from ..security import equipe, hash_password, responsable, tous_roles, verify_password
 from ..services import aujourd_hui, couverture, get_parametres, journaliser, jours_ouvres
 
@@ -151,10 +153,87 @@ def regler_lien(data: PresencesAccesIn, db: Session = Depends(get_db), user: Uti
     return p
 
 
+# ---------------------------------------------------------------- liens personnels temporaires
+PREFIXE_LIEN = "lien."  # « Authorization: Bearer lien.<jeton> » : accès par lien personnel
+
+
+def _etat_acces(a: AccesPresences, aujourdhui: date) -> str:
+    if aujourdhui < a.valable_du:
+        return "a_venir"
+    return "expire" if aujourdhui > a.valable_au else "actif"
+
+
+def _acces_out(a: AccesPresences) -> dict:
+    return {"id": a.id, "nom": a.nom, "token": a.token, "valable_du": a.valable_du, "valable_au": a.valable_au,
+            "etat": _etat_acces(a, aujourd_hui()), "cree_par": a.cree_par}
+
+
+def _periode_txt(a: AccesPresences) -> str:
+    return f"du {a.valable_du.strftime('%d/%m')} au {a.valable_au.strftime('%d/%m')}"
+
+
+@admin.get("/presences-liens")
+def lister_liens(db: Session = Depends(get_db), _: Utilisateur = Depends(responsable)):
+    return [_acces_out(a) for a in db.scalars(select(AccesPresences).order_by(AccesPresences.valable_au.desc(), AccesPresences.id.desc()))]
+
+
+@admin.post("/presences-liens", status_code=201)
+def creer_lien(data: AccesPresencesIn, db: Session = Depends(get_db), user: Utilisateur = Depends(responsable)):
+    a = AccesPresences(nom=data.nom, token=secrets.token_urlsafe(24), valable_du=data.valable_du,
+                       valable_au=data.valable_au, cree_par=user.nom)
+    db.add(a)
+    db.flush()
+    journaliser(db, user.nom, "lien_presences", None, f"Lien personnel créé pour {a.nom}, {_periode_txt(a)}")
+    db.commit()
+    return _acces_out(a)
+
+
+@admin.put("/presences-liens/{aid}")
+def modifier_lien(aid: int, data: AccesPresencesIn, db: Session = Depends(get_db), user: Utilisateur = Depends(responsable)):
+    a = db.get(AccesPresences, aid)
+    if a is None:
+        raise HTTPException(404, "Lien introuvable")
+    a.nom, a.valable_du, a.valable_au = data.nom, data.valable_du, data.valable_au
+    journaliser(db, user.nom, "lien_presences", None, f"Lien personnel de {a.nom} : valable {_periode_txt(a)}")
+    db.commit()
+    return _acces_out(a)
+
+
+@admin.delete("/presences-liens/{aid}", status_code=204)
+def supprimer_lien(aid: int, db: Session = Depends(get_db), user: Utilisateur = Depends(responsable)):
+    a = db.get(AccesPresences, aid)
+    if a is not None:
+        journaliser(db, user.nom, "lien_presences", None, f"Lien personnel de {a.nom} supprimé")
+        db.delete(a)
+        db.commit()
+
+
 # ---------------------------------------------------------------- lien dédié /presences
+@dataclass
+class SessionPresences:
+    nom: str
+    signature: str  # ce qui est noté dans « saisi par »
+    du: date | None = None  # bornes d'un lien personnel ; None pour le lien à mot de passe
+    au: date | None = None
+
+
+def _session_lien(db: Session, jeton: str) -> SessionPresences:
+    a = db.scalar(select(AccesPresences).where(AccesPresences.token == jeton)) if jeton else None
+    if a is None:
+        raise HTTPException(403, "Ce lien n'est plus valable. Rapproche-toi du service volontaires.")
+    etat = _etat_acces(a, aujourd_hui())
+    if etat == "a_venir":
+        raise HTTPException(403, f"Ton accès commence le {a.valable_du.strftime('%d/%m/%Y')}.")
+    if etat == "expire":
+        raise HTTPException(403, f"Ton accès a pris fin le {a.valable_au.strftime('%d/%m/%Y')}. Rapproche-toi du service volontaires.")
+    return SessionPresences(a.nom, f"{a.nom} (lien personnel)", a.valable_du, a.valable_au)
+
+
 def session_presences(
     creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
-) -> str:
+) -> SessionPresences:
+    if creds is not None and creds.credentials.startswith(PREFIXE_LIEN):
+        return _session_lien(db, creds.credentials[len(PREFIXE_LIEN):])
     p = get_parametres(db)
     if not p.presences_actif:
         raise HTTPException(403, "La saisie des présences n'est pas activée")
@@ -166,7 +245,7 @@ def session_presences(
         raise HTTPException(401, "Session expirée, saisis à nouveau le mot de passe")
     if payload.get("scope") != "presences" or payload.get("v") != p.presences_version:
         raise HTTPException(401, "Le mot de passe a changé, saisis le nouveau")
-    return payload["nom"]
+    return SessionPresences(payload["nom"], f"{payload['nom']} (lien présences)")
 
 
 @lien.get("/etat")
@@ -192,25 +271,30 @@ def connexion(data: PresencesConnexionIn, db: Session = Depends(get_db)):
 
 
 @lien.get("/jours")
-def jours_a_saisir(db: Session = Depends(get_db), nom: str = Depends(session_presences)):
-    """Aujourd'hui et les jours passés du chantier (les plus récents d'abord), sans aucun nom."""
+def jours_a_saisir(db: Session = Depends(get_db), s: SessionPresences = Depends(session_presences)):
+    """Aujourd'hui et les jours passés du chantier (les plus récents d'abord), sans aucun nom.
+    Avec un lien personnel : seulement les jours de sa période de validité."""
     p = get_parametres(db)
     aujourdhui = aujourd_hui()
     saisies = presences_par_jour(db)
     sortie = []
     for c in reversed(couverture(db, p, detail=False)):
         j = date.fromisoformat(c["jour"])
-        if j > aujourdhui:
+        if j > aujourdhui or (s.du is not None and not s.du <= j <= s.au):
             continue
         pr = saisies.get(j)
         sortie.append({
             "jour": c["jour"], "prevus": c["presents"], "mineurs_prevus": c["mineurs"],
             "saisie": _out(pr) if pr else None,
         })
-    return {"nom": nom, "aujourdhui": aujourdhui, "jours": sortie}
+    return {"nom": s.nom, "aujourdhui": aujourdhui, "jours": sortie, "valable_au": s.au}
 
 
 @lien.put("/{jour}")
-def saisir_par_lien(jour: date, data: PresenceIn, db: Session = Depends(get_db), nom: str = Depends(session_presences)):
+def saisir_par_lien(
+    jour: date, data: PresenceIn, db: Session = Depends(get_db), s: SessionPresences = Depends(session_presences)
+):
     _jour_valide(get_parametres(db), jour, jusqu_a_aujourdhui=True)
-    return _out(enregistrer(db, jour, data, f"{nom} (lien présences)"))
+    if s.du is not None and not s.du <= jour <= s.au:
+        raise HTTPException(403, "Ce jour n'est pas couvert par ton lien")
+    return _out(enregistrer(db, jour, data, s.signature))

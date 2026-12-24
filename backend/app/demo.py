@@ -22,6 +22,7 @@ from .models import (
     Jeton,
     Journal,
     Parametres,
+    AccesPresences,
     Presence,
     Utilisateur,
     Volontaire,
@@ -70,7 +71,7 @@ def _lundi(d: date) -> date:
 
 def reinitialiser(db: Session) -> None:
     """Efface tout et recrée un chantier fictif « en cours » : 2 semaines passées, 6 à venir."""
-    for modele in (Presence, Journal, Disponibilite, Volontaire, Jeton, ConfigEmail, Utilisateur, Parametres):
+    for modele in (AccesPresences, Presence, Journal, Disponibilite, Volontaire, Jeton, ConfigEmail, Utilisateur, Parametres):
         db.execute(delete(modele))
     db.flush()
 

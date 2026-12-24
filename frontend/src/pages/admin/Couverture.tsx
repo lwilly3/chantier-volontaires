@@ -7,7 +7,7 @@ import AlerteInscriptionsFermees from "../../components/AlerteInscriptionsFermee
 import BoutonsExport from "../../components/BoutonsExport";
 import GrilleCompetences from "../../components/GrilleCompetences";
 import { niveau } from "../../lib/couverture";
-import { imageCalendrier } from "../../lib/imageGrille";
+import { enPng, imageCalendrier, imageJour, partagerFichier } from "../../lib/imageGrille";
 import SaisiePresents from "../../components/SaisiePresents";
 import { useSession } from "../../lib/session";
 import type { Couverture as TCouverture, JourCouverture, VolontaireDuJour } from "../../lib/types";
@@ -165,9 +165,10 @@ function Tuile({ valeur, libelle, alerte, children }: { valeur: number; libelle:
 }
 
 function DetailJour({
-  jour, plafond, aujourdhui, compterMineurs, recharger,
+  jour, plafond, aujourdhui, compterMineurs, recharger, nomChantier,
 }: {
   jour: JourCouverture; plafond: number; aujourdhui: string; compterMineurs: boolean; recharger: () => Promise<void>;
+  nomChantier?: string;
 }) {
   const { peut } = useSession();
   const equipe = peut("responsable", "adjoint", "relais");
@@ -175,6 +176,21 @@ function DetailJour({
   const passe = jour.jour <= aujourdhui;
   const [liste, setListe] = useState<VolontaireDuJour[] | null>(null);
   const [copie, setCopie] = useState(false);
+  const [erreurImage, setErreurImage] = useState(false);
+
+  /** La fiche du jour en image (sans aucun nom), à envoyer la veille : partage sur téléphone, téléchargement sinon. */
+  const exporterImage = async () => {
+    setErreurImage(false);
+    try {
+      const m = new Date();
+      const p = (n: number) => String(n).padStart(2, "0");
+      const horodatage = `${m.getFullYear()}-${p(m.getMonth() + 1)}-${p(m.getDate())}-${p(m.getHours())}h${p(m.getMinutes())}`;
+      const blob = await enPng(imageJour(jour, plafond, m, nomChantier));
+      await partagerFichier(blob, `previsions-${jour.jour}-export-${horodatage}.png`, `Prévisions du ${long(jour.jour)}`);
+    } catch {
+      setErreurImage(true);
+    }
+  };
 
   useEffect(() => {
     setListe(null);
@@ -273,6 +289,12 @@ function DetailJour({
           ))}
         </p>
       )}
+
+      <div className="gc-actions">
+        <button className="bouton" onClick={exporterImage}>Exporter cette fiche en image</button>
+      </div>
+      <p className="aide">Les chiffres, les assemblées et les compétences du jour, sans aucun nom.</p>
+      {erreurImage && <p className="alerte">L'image n'a pas pu être créée. Réessaie, ou fais une capture d'écran.</p>}
 
       {equipe && (
         <>
