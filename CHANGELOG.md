@@ -13,6 +13,8 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+## [1.6.0] — 2026-12-24
+
 - **Fiche du jour en image : avis à la cuisine**. L'image exportée porte, sous les chiffres, un encadré
   « Pour l'équipe cuisine » rappelant que ces chiffres sont une indication et que le nombre réel de
   présents peut être plus élevé ou plus bas.
