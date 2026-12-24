@@ -13,6 +13,8 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+## [1.7.1] — 2026-12-24
+
 - **Rappel sur l'âge reformulé** : le formulaire d'inscription et le modèle de message « Mineurs : rappel
   de sécurité » disent maintenant sans ambiguïté que les enfants et les jeunes de moins de 17 ans ne sont
   pas autorisés sur le chantier (et non plus qu'ils « restent en dehors de la zone »).
