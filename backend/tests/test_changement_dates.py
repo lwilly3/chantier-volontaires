@@ -43,3 +43,23 @@ def test_chiffres_export_et_messages_apres_changement(client):  # noqa: F811
 
     a_prevenir = client.get("/api/admin/messages/destinataires", headers=h, params={"cible": "hors_dates"}).json()
     assert sorted(d["nom"] for d in a_prevenir) == ["Novembre et décembre", "Seulement novembre"]
+
+
+def test_alerte_hors_dates_marquee_comme_traitee(client):  # noqa: F811
+    """Une fois les volontaires prévenus, l'alerte se tait ; elle revient si un changement en concerne de nouveaux."""
+    h = admin_headers(client)
+    _preparer(client, h)
+    _dates(client, h, "2026-12-01", "2027-01-23")
+    resume = lambda: client.get("/api/admin/couverture", headers=h).json()["resume"]  # noqa: E731
+    assert resume()["hors_dates"] == 2 and resume()["hors_dates_prevenus"] is False
+
+    assert client.put("/api/admin/hors-dates/prevenus", headers=h, json={"prevenus": True}).status_code == 204
+    assert resume()["hors_dates"] == 2 and resume()["hors_dates_prevenus"] is True
+    # enregistrer les réglages sans nouveau volontaire concerné ne réveille pas l'alerte
+    p = client.get("/api/admin/parametres", headers=h).json()
+    p.update(plafond_jour=60)
+    assert client.put("/api/admin/parametres", headers=h, json=p).status_code == 200
+    assert resume()["hors_dates_prevenus"] is True
+    # un nouveau changement de dates qui touche « Décembre » la réveille
+    _dates(client, h, "2026-12-07", "2027-01-23")
+    assert resume()["hors_dates"] == 3 and resume()["hors_dates_prevenus"] is False

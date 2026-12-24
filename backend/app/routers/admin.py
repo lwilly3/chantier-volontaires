@@ -98,6 +98,7 @@ def get_couverture(db: Session = Depends(get_db), _: Utilisateur = Depends(tous_
             "sans_disponibilite": sans_dispo,
             # volontaires ayant encore des jours hors des dates (dates ou jours fermés modifiés)
             "hors_dates": len(etat["hors_dates"]),
+            "hors_dates_prevenus": bool(p.hors_dates_prevenus),
             "par_assemblee": par_assemblee,
             "jours_chantier": len(totaux),
             "jours_marge": len(jours) - len(totaux),
@@ -339,14 +340,34 @@ def ecrire_parametres(data: ParametresIO, db: Session = Depends(get_db), user: U
     if data.seuil_alerte > data.plafond_jour:
         raise HTTPException(422, "Le seuil d'alerte doit être inférieur ou égal au plafond")
     p = get_parametres(db)
+    hors_avant = etat_jours_volontaires(db, set(jours_ouvres(p)))["hors_dates"]
     for champ, valeur in data.model_dump(
         exclude={"code_acces_actif", "code_acces", "presences_actif", "presences_mdp_defini"}
     ).items():
         setattr(p, champ, valeur)
+    # De nouveaux volontaires ont des jours hors des dates : l'alerte « à prévenir » revient
+    if etat_jours_volontaires(db, set(jours_ouvres(p)))["hors_dates"] - hors_avant:
+        p.hors_dates_prevenus = False
     journaliser(db, user.nom, "parametres", None, f"Plafond {p.plafond_jour}, du {p.date_debut} au {p.date_fin}"
                 + (f" (fin prévue le {p.date_fin_prevue})" if fin_prevue(p) else ""))
     db.commit()
     return p
+
+
+class HorsDatesPrevenusIn(BaseModel):
+    prevenus: bool
+
+
+@router.put("/hors-dates/prevenus", status_code=204)
+def noter_hors_dates_prevenus(data: HorsDatesPrevenusIn, db: Session = Depends(get_db), user: Utilisateur = Depends(equipe)):
+    """L'équipe indique avoir prévenu les volontaires dont des jours sont hors des dates (ou revient dessus)."""
+    p = get_parametres(db)
+    if p.hors_dates_prevenus != data.prevenus:
+        p.hors_dates_prevenus = data.prevenus
+        journaliser(db, user.nom, "parametres", None,
+                    "Volontaires aux jours hors dates : marqués comme prévenus" if data.prevenus
+                    else "Volontaires aux jours hors dates : de nouveau à prévenir")
+        db.commit()
 
 
 class RenommerAssembleeIn(BaseModel):

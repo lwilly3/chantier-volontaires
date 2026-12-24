@@ -79,7 +79,7 @@ export default function Couverture() {
   return (
     <div className="couverture">
       <AlerteInscriptionsFermees />
-      <AlerteHorsDates nombre={resume.hors_dates} />
+      <AlerteHorsDates nombre={resume.hors_dates} prevenus={resume.hors_dates_prevenus} recharger={() => charger(false)} />
       <section className="tuiles">
         <Tuile valeur={resume.volontaires} libelle="volontaires inscrits">
           {Object.entries(resume.par_assemblee).map(([a, n]) => (
@@ -345,9 +345,31 @@ function DetailJour({
 }
 
 /** Les dates du chantier ont changé : certains volontaires ont encore des jours hors des dates. */
-function AlerteHorsDates({ nombre }: { nombre: number }) {
+function AlerteHorsDates({ nombre, prevenus, recharger }: { nombre: number; prevenus: boolean; recharger: () => Promise<void> }) {
   const { peut } = useSession();
+  const [erreur, setErreur] = useState("");
   if (!nombre || !peut("responsable", "adjoint")) return null;
+  const noter = async (fait: boolean) => {
+    setErreur("");
+    try {
+      await api("/api/admin/hors-dates/prevenus", { method: "PUT", json: { prevenus: fait } });
+      await recharger();
+    } catch (e) {
+      setErreur((e as ApiError).message);
+    }
+  };
+  if (prevenus) {
+    return (
+      <p className="aide hors-dates-traite">
+        {nombre} volontaire{nombre > 1 ? "s ont" : " a"} encore des jours hors des dates du chantier (déjà
+        prévenu{nombre > 1 ? "s" : ""}).{" "}
+        <button type="button" className="lien-bouton" onClick={() => noter(false)}>
+          Réafficher l'alerte
+        </button>
+        {erreur && <span className="alerte"> {erreur}</span>}
+      </p>
+    );
+  }
   return (
     <div className="carte alerte-hors-dates">
       <p>
@@ -357,9 +379,15 @@ function AlerteHorsDates({ nombre }: { nombre: number }) {
         (les dates ont changé). Ces jours ne comptent plus ; ils disparaîtront quand la fiche sera enregistrée. Pense à
         prévenir ces volontaires pour qu'ils revoient leurs jours.
       </p>
-      <Link className="bouton whatsapp" to="/admin/messages?cible=hors_dates">
-        Prévenir ces volontaires
-      </Link>
+      <div className="actions">
+        <Link className="bouton whatsapp" to="/admin/messages?cible=hors_dates">
+          Prévenir ces volontaires
+        </Link>
+        <button type="button" className="bouton" onClick={() => noter(true)}>
+          C'est fait, masquer l'alerte
+        </button>
+      </div>
+      {erreur && <p className="alerte">{erreur}</p>}
     </div>
   );
 }

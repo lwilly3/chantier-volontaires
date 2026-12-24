@@ -104,6 +104,8 @@ export interface Couverture {
     volontaires: number;
     sans_disponibilite: number;
     hors_dates: number;
+    /** L'équipe a indiqué avoir prévenu ces volontaires : l'alerte ne s'affiche plus */
+    hors_dates_prevenus: boolean;
     par_assemblee: Record<string, number>;
     jours_chantier: number;
     jours_marge: number;

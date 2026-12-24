@@ -13,6 +13,11 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+- **Alerte « jours hors des dates » : bouton « C'est fait »**. Une fois les volontaires prévenus, le
+  responsable ou un adjoint masque l'alerte de la page Couverture pour toute l'équipe. Elle laisse une
+  simple ligne de rappel, et revient d'elle-même si un nouveau changement de dates concerne d'autres
+  volontaires.
+
 ## [1.6.0] — 2026-12-24
 
 - **Fiche du jour en image : avis à la cuisine**. L'image exportée porte, sous les chiffres, un encadré

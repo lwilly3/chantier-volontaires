@@ -193,6 +193,9 @@ class Parametres(Base):
     lien_communaute: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # Personne responsable des données, affichée dans les mentions légales
     responsable_donnees: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # L'équipe a indiqué avoir prévenu les volontaires dont des jours sont hors des dates : l'alerte se tait
+    # jusqu'au prochain changement de dates qui en concerne de nouveaux
+    hors_dates_prevenus: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     # Lien dédié /presences pour saisir le nombre de présents (mot de passe haché)
     presences_actif: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     presences_mdp_hash: Mapped[str] = mapped_column(String(200), default="", server_default="")
