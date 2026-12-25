@@ -13,6 +13,10 @@ Pour publier une version : [docs/INSTALLATION.md § 6](docs/INSTALLATION.md#6-me
 
 ## Non publié
 
+- **Modèle « Mineurs : rappel de sécurité » : explication en tête**. Le message commence par dire qu'il
+  s'agit d'un rappel de sécurité et que la personne le reçoit parce qu'elle a indiqué pouvoir venir avec
+  des mineurs. Il est découpé en courts paragraphes.
+
 ## [1.8.1] — 2026-12-24
 
 - **Export du calendrier de couverture : mention « Mineurs inclus » ou « Mineurs non inclus »**. L'image
